@@ -1304,5 +1304,62 @@
         loadData();
         renderAll();
     </script>
+<!-- SUPABASE GEOCRM SYNC -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = "https://iyczgrwdtunfoxizwsjl.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_Hp8s9LfGF-_UlBn3iYhYxw_pUKkRDnM";
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+  async function signInGeoCRM(email, password) {
+    const { data, error } = await sb.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    return data.user;
+  }
+
+  async function loadGeoCRMState(fallbackKey = "geocrm_condomini_agropoli_v4") {
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return JSON.parse(localStorage.getItem(fallbackKey) || "null");
+
+    const { data, error } = await sb
+      .from("geocrm_state")
+      .select("payload, updated_at")
+      .eq("id", user.id)
+      .maybeSingle();
+
+    if (error) {
+      console.warn("Lettura cloud fallita, uso cache locale:", error.message);
+      return JSON.parse(localStorage.getItem(fallbackKey) || "null");
+    }
+    if (data?.payload) {
+      localStorage.setItem(fallbackKey, JSON.stringify(data.payload));
+      return data.payload;
+    }
+    return JSON.parse(localStorage.getItem(fallbackKey) || "null");
+  }
+
+  async function saveGeoCRMState(payload, fallbackKey = "geocrm_condomini_agropoli_v4") {
+    localStorage.setItem(fallbackKey, JSON.stringify(payload));
+    const { data: { user } } = await sb.auth.getUser();
+    if (!user) return;
+
+    const { error } = await sb.from("geocrm_state").upsert({
+      id: user.id,
+      user_id: user.id,
+      payload,
+      updated_at: new Date().toISOString()
+    });
+    if (error) console.warn("Salvataggio cloud fallito:", error.message);
+  }
+
+  function subscribeGeoCRMRealtime(onRemoteUpdate) {
+    return sb
+      .channel("geocrm_state_changes")
+      .on("postgres_changes", { event: "*", schema: "public", table: "geocrm_state" }, (evt) => {
+        if (evt.new?.payload) onRemoteUpdate(evt.new.payload);
+      })
+      .subscribe();
+  }
+</script>
 </body>
 </html>
