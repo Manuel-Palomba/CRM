@@ -105,6 +105,39 @@
 </head>
 <body class="bg-slate-100 text-slate-900 flex flex-col h-screen w-full max-w-[100vw] overflow-hidden">
 
+    <!-- Overlay Login Supabase -->
+    <div id="authGate" class="fixed inset-0 z-[100] bg-slate-950/90 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 space-y-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shadow">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h2 class="text-base font-bold text-slate-900">Accesso GeoCRM Cloud</h2>
+                    <p class="text-xs text-slate-500">Sincronizza PC, iPhone e iPad</p>
+                </div>
+            </div>
+
+            <form id="loginForm" class="space-y-3">
+                <div>
+                    <label for="loginEmail" class="block text-xs font-semibold text-slate-700 mb-1">Email</label>
+                    <input id="loginEmail" type="email" required autocomplete="email" placeholder="tua@email.it" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label for="loginPassword" class="block text-xs font-semibold text-slate-700 mb-1">Password</label>
+                    <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <p id="loginError" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2"></p>
+                <button id="loginSubmitBtn" type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition">
+                    Accedi e sincronizza
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- Header superiore (con margini sicuri per evitare tagli a destra) -->
     <header class="w-full max-w-[100vw] bg-slate-900 text-white px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 shadow-md z-30 shrink-0 overflow-hidden">
         <div class="flex items-center gap-2.5 min-w-0">
@@ -121,7 +154,10 @@
                 </svg>
             </div>
             <div class="min-w-0">
-                <h1 class="text-sm sm:text-base font-bold leading-tight truncate">GeoCRM Condomini</h1>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-sm sm:text-base font-bold leading-tight truncate">GeoCRM Condomini</h1>
+                    <span id="syncStatusBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-800 text-amber-300 border border-slate-700 whitespace-nowrap shrink-0">Offline</span>
+                </div>
                 <p class="text-[11px] text-slate-400 hidden sm:block truncate">Agropoli · Capaccio Paestum · Battipaglia · Salerno</p>
             </div>
         </div>
@@ -136,6 +172,9 @@
                 <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
                 <span class="hidden sm:inline">Amministratore</span>
                 <span class="sm:hidden">Admin</span>
+            </button>
+            <button onclick="signOutGeoCRM()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition whitespace-nowrap" title="Esci dall'account">
+                Esci
             </button>
         </div>
     </header>
@@ -235,7 +274,6 @@
 
         <!-- Contenitore Mappa -->
         <main class="flex-1 relative min-w-0 h-full overflow-hidden">
-            <!-- Elemento DOM richiesto da Leaflet per inizializzare la mappa -->
             <div id="map" class="w-full h-full z-10"></div>
 
             <!-- Legenda dinamica gruppi amministratore + palazzi senza admin -->
@@ -252,9 +290,7 @@
                         <span>🏢 Palazzo</span>
                         <span>💼 Amministratore</span>
                     </div>
-                    <div id="legendGroupsContainer" class="space-y-1">
-                        <!-- Popolato dinamicamente -->
-                    </div>
+                    <div id="legendGroupsContainer" class="space-y-1"></div>
                     <div class="pt-1.5 mt-1 border-t border-slate-100 flex items-center justify-between gap-1">
                         <button onclick="toggleOrphansFilter()" class="flex items-center gap-1.5 text-left hover:text-slate-900 font-medium">
                             <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#64748b"></span>
@@ -321,7 +357,6 @@
                     </div>
                 </div>
 
-                <!-- Riga Contatti sempre ben visibile nella scheda dettaglio/modifica -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-emerald-50/60 border border-emerald-200 rounded-xl p-3">
                     <div>
                         <label class="block text-xs font-semibold text-emerald-900 mb-1">📞 Contatti / Telefono</label>
@@ -333,14 +368,12 @@
                     </div>
                 </div>
 
-                <!-- Campo Amministratore collegato (solo per Palazzo) -->
                 <div id="palazzoFields">
                     <label class="block text-xs font-semibold text-slate-700 mb-1">Amministratore collegato</label>
                     <input id="fieldAdminCollegato" list="adminSuggestions" type="text" placeholder="Es. Scotti Maurizio" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
                     <datalist id="adminSuggestions"></datalist>
                 </div>
 
-                <!-- Colore personalizzato del gruppo (per Amministratore) -->
                 <div id="adminColorField" class="hidden flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
                     <div>
                         <label for="fieldColoreGruppo" class="block text-xs font-semibold text-slate-800">Colore gruppo (Admin + Palazzi)</label>
@@ -402,27 +435,114 @@
     <!-- Toast notifiche -->
     <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-xl"></div>
 
+    <!-- Supabase SDK + Bridge -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = "https://iyczgrwdtunfoxizwsjl.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_Hp8s9LfGF-_UlBn3iYhYxw_pUKkRDnM";
+        const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+        const CLOUD_FALLBACK_KEY = "geocrm_condomini_agropoli_v4";
+        let realtimeChannel = null;
+        let isApplyingRemoteUpdate = false;
+
+        async function signInGeoCRM(email, password) {
+            const { data, error } = await sb.auth.signInWithPassword({ email, password });
+            if (error) throw error;
+            return data.user;
+        }
+
+        async function signOutGeoCRM() {
+            if (realtimeChannel) {
+                await sb.removeChannel(realtimeChannel);
+                realtimeChannel = null;
+            }
+            await sb.auth.signOut();
+            setSyncBadge('Offline', 'bg-slate-800 text-amber-300 border-slate-700');
+            document.getElementById('authGate').classList.remove('hidden');
+            showToast('Sessione chiusa');
+        }
+
+        async function loadGeoCRMState(fallbackKey = CLOUD_FALLBACK_KEY) {
+            const { data: { user } } = await sb.auth.getUser();
+            if (!user) return { items: null, foundInCloud: false, user: null };
+
+            const { data, error } = await sb
+                .from("geocrm_state")
+                .select("payload, updated_at")
+                .eq("id", user.id)
+                .maybeSingle();
+
+            if (error) {
+                console.warn("Lettura cloud fallita, uso cache locale:", error.message);
+                const cached = JSON.parse(localStorage.getItem(fallbackKey) || "null");
+                return { items: Array.isArray(cached) ? cached : null, foundInCloud: false, user };
+            }
+            if (Array.isArray(data?.payload)) {
+                localStorage.setItem(fallbackKey, JSON.stringify(data.payload));
+                return { items: data.payload, foundInCloud: true, user };
+            }
+            const cached = JSON.parse(localStorage.getItem(fallbackKey) || "null");
+            return { items: Array.isArray(cached) ? cached : null, foundInCloud: false, user };
+        }
+
+        async function saveGeoCRMState(payload, fallbackKey = CLOUD_FALLBACK_KEY) {
+            localStorage.setItem(fallbackKey, JSON.stringify(payload));
+            localStorage.setItem("geocrm_condomini_agropoli_v3", JSON.stringify(payload));
+
+            const { data: { user } } = await sb.auth.getUser();
+            if (!user) {
+                setSyncBadge('Locale', 'bg-slate-800 text-amber-300 border-slate-700');
+                return;
+            }
+
+            setSyncBadge('Sync...', 'bg-blue-900 text-blue-200 border-blue-700');
+            const { error } = await sb.from("geocrm_state").upsert({
+                id: user.id,
+                user_id: user.id,
+                payload,
+                updated_at: new Date().toISOString()
+            });
+
+            if (error) {
+                console.warn("Salvataggio cloud fallito:", error.message);
+                setSyncBadge('Errore sync', 'bg-rose-900 text-rose-200 border-rose-700');
+                showToast('Salvataggio locale ok, errore cloud: ' + error.message);
+            } else {
+                setSyncBadge('Cloud OK', 'bg-emerald-900 text-emerald-200 border-emerald-700');
+            }
+        }
+
+        function subscribeGeoCRMRealtime(userId, onRemoteUpdate) {
+            if (realtimeChannel) {
+                sb.removeChannel(realtimeChannel);
+                realtimeChannel = null;
+            }
+            realtimeChannel = sb
+                .channel("geocrm_state_changes_" + userId)
+                .on(
+                    "postgres_changes",
+                    { event: "*", schema: "public", table: "geocrm_state", filter: `user_id=eq.${userId}` },
+                    (evt) => {
+                        if (Array.isArray(evt.new?.payload)) {
+                            onRemoteUpdate(evt.new.payload);
+                        }
+                    }
+                )
+                .subscribe();
+            return realtimeChannel;
+        }
+    </script>
+
     <script>
         /* =========================================================
            CONFIGURAZIONE STATI, COLORI E ICONE SVG
         ========================================================= */
         const STORAGE_KEY = 'geocrm_condomini_agropoli_v3';
-        const ORPHAN_COLOR = '#64748b'; // Grigio ardesia fisso per palazzi senza amministratore
+        const ORPHAN_COLOR = '#64748b';
 
-        // Palette ad alto contrasto assegnata automaticamente agli amministratori
         const ADMIN_PALETTE = [
-            '#7c3aed', // Viola
-            '#0284c7', // Azzurro intenso
-            '#059669', // Smeraldo
-            '#d97706', // Ambra/Senape
-            '#e11d48', // Cremisi
-            '#0d9488', // Petrolio/Teal
-            '#4f46e5', // Indaco
-            '#c026d3', // Fucsia
-            '#ea580c', // Arancio bruciato
-            '#16a34a', // Verde brillante
-            '#9333ea', // Porpora
-            '#0369a1'  // Blu cobalto
+            '#7c3aed', '#0284c7', '#059669', '#d97706', '#e11d48', '#0d9488',
+            '#4f46e5', '#c026d3', '#ea580c', '#16a34a', '#9333ea', '#0369a1'
         ];
 
         const STATI_CONFIG = [
@@ -436,12 +556,7 @@
         const BUILDING_SVG = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"/></svg>`;
         const BRIEFCASE_SVG = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>`;
 
-        /* =========================================================
-           DATI PRECARICATI: "Scouting Commerciale.xlsx" (Agropoli)
-           18 Palazzi + 8 Amministratori CON indirizzo
-        ========================================================= */
         const EXCEL_DATA = [
-            // --- 18 PALAZZI ---
             { id: 'pal-1', type: 'palazzo', nome: 'Palazzo Via San Pio X', indirizzo: 'Via San Pio X', comune: 'Agropoli', lat: 40.3516, lng: 14.9918, adminCollegato: 'Scotti Maurizio', telefono: '0974827201', email: '', stato: 'Nuovo contatto', note: '' },
             { id: 'pal-2', type: 'palazzo', nome: 'Palazzo Via Granatelle 6', indirizzo: 'Via Granatelle 6', comune: 'Agropoli', lat: 40.3489, lng: 14.9953, adminCollegato: '', telefono: '', email: '', stato: 'Da bussare', note: '' },
             { id: 'pal-3', type: 'palazzo', nome: 'Palazzo Via Giosuè Carducci 24', indirizzo: 'Via Giosuè Carducci 24', comune: 'Agropoli', lat: 40.3474, lng: 14.9906, adminCollegato: 'Lucia Serrapede', telefono: '', email: '', stato: 'Nuovo contatto', note: '' },
@@ -460,8 +575,6 @@
             { id: 'pal-16', type: 'palazzo', nome: 'Palazzo Via Quinto Sella 5', indirizzo: 'Via Quinto Sella 5', comune: 'Agropoli', lat: 40.3487, lng: 14.9989, adminCollegato: 'Cariello', telefono: '', email: '', stato: 'Contatto non trovato', note: 'Trovato in portineria, non presente su Albert, lasciato bigliettino' },
             { id: 'pal-17', type: 'palazzo', nome: 'Palazzo Via Piave 43', indirizzo: 'Via Piave 43', comune: 'Agropoli', lat: 40.3495, lng: 14.9928, adminCollegato: '', telefono: '', email: '', stato: 'Contatto non trovato', note: '' },
             { id: 'pal-18', type: 'palazzo', nome: 'Palazzo Via Filippo Patella 76', indirizzo: 'Via Filippo Patella 76', comune: 'Agropoli', lat: 40.3506, lng: 14.9903, adminCollegato: '', telefono: '', email: '', stato: 'Contatto non trovato', note: '' },
-
-            // --- 8 AMMINISTRATORI CON INDIRIZZO ---
             { id: 'adm-1', type: 'amministratore', nome: 'Scotti Maurizio', indirizzo: 'Via Granatelle 14', comune: 'Agropoli', lat: 40.3491, lng: 14.9960, telefono: '0974827201', email: '', stato: 'Nuovo contatto', note: 'Palazzo: Via San Pio X' },
             { id: 'adm-2', type: 'amministratore', nome: 'Lucia Serrapede', indirizzo: 'Via Flavio Gioia', comune: 'Agropoli', lat: 40.3475, lng: 14.9929, telefono: '', email: '', stato: 'Nuovo contatto', note: 'Palazzo: Via Giosuè Carducci 24' },
             { id: 'adm-3', type: 'amministratore', nome: 'Francesco Cianfrone', indirizzo: 'Via San Francesco 2B', comune: 'Agropoli', lat: 40.3485, lng: 14.9879, telefono: '3332127145', email: '', stato: 'Nuovo contatto', note: 'Proprietario - Palazzo: Via San Francesco 2' },
@@ -472,32 +585,21 @@
             { id: 'adm-8', type: 'amministratore', nome: 'Maurizio Napolitano', indirizzo: 'Via S. Marco 186', comune: 'Agropoli', lat: 40.3548, lng: 14.9998, telefono: '338 103 8023', email: '', stato: 'Registrato potenziale', note: 'Palazzo: Via Giovanni Amendola 34' }
         ];
 
-        /* =========================================================
-           STATO APPLICATIVO E MAPPA ESRI (SENZA API KEY)
-        ========================================================= */
         let items = [];
         let markersMap = new Map();
         let activeTypeFilter = 'tutti';
-        let activeAdminFilter = ''; // '' = tutti, '__ORPHAN__' = solo palazzi senza admin, altrimenti nome admin normalizzato
+        let activeAdminFilter = '';
         let hoveredOrSelectedAdminKey = '';
         let pendingCoords = null;
         let confirmCallback = null;
 
-        // Inizializzazione sicura della mappa Leaflet centrata su Agropoli
-        const mapContainer = document.getElementById('map');
-        if (!mapContainer) {
-            throw new Error('Contenitore #map non trovato nel DOM.');
-        }
-
         const map = L.map('map', { zoomControl: true }).setView([40.3495, 14.9935], 15);
 
-        // Layer 1 (Predefinito): Esri World Street Map - Nessuna API key richiesta
         const esriStreets = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
             attribution: 'Tiles &copy; Esri',
             maxZoom: 19
         }).addTo(map);
 
-        // Layer 2: Esri World Imagery (Satellite)
         const esriSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
             attribution: 'Tiles &copy; Esri',
             maxZoom: 19
@@ -511,14 +613,17 @@
         const markersLayer = L.layerGroup().addTo(map);
         const linksLayer = L.layerGroup().addTo(map);
 
-        /* =========================================================
-           MOTORE COLORI GRUPPO AMMINISTRATORE <-> PALAZZI
-        ========================================================= */
+        function setSyncBadge(text, className) {
+            const el = document.getElementById('syncStatusBadge');
+            if (!el) return;
+            el.textContent = text;
+            el.className = `text-[10px] font-semibold px-2 py-0.5 rounded-full border whitespace-nowrap shrink-0 ${className}`;
+        }
+
         function normalizeAdminKey(name) {
             return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
         }
 
-        // Mappa personalizzazioni colore salvate dall'utente per chiave amministratore
         function getAdminColorOverrides() {
             const mapColors = {};
             items.forEach(item => {
@@ -529,7 +634,6 @@
             return mapColors;
         }
 
-        // Restituisce l'elenco ordinato degli amministratori unici con colore assegnato
         function getAdminGroupsMap() {
             const overrides = getAdminColorOverrides();
             const groups = new Map();
@@ -552,23 +656,17 @@
                 return groups.get(key);
             };
 
-            // Prima registra gli amministratori (in ordine stabile)
-            items
-                .filter(i => i.type === 'amministratore')
-                .forEach(adm => {
-                    const g = registerAdmin(adm.nome, adm.coloreGruppo || '');
-                    if (g) g.admins.push(adm);
-                });
+            items.filter(i => i.type === 'amministratore').forEach(adm => {
+                const g = registerAdmin(adm.nome, adm.coloreGruppo || '');
+                if (g) g.admins.push(adm);
+            });
 
-            // Poi associa i palazzi al rispettivo amministratore
-            items
-                .filter(i => i.type === 'palazzo')
-                .forEach(pal => {
-                    const key = normalizeAdminKey(pal.adminCollegato);
-                    if (!key) return;
-                    const g = registerAdmin(pal.adminCollegato);
-                    if (g) g.palazzi.push(pal);
-                });
+            items.filter(i => i.type === 'palazzo').forEach(pal => {
+                const key = normalizeAdminKey(pal.adminCollegato);
+                if (!key) return;
+                const g = registerAdmin(pal.adminCollegato);
+                if (g) g.palazzi.push(pal);
+            });
 
             return groups;
         }
@@ -579,45 +677,24 @@
             if (item.type === 'amministratore') {
                 const key = normalizeAdminKey(item.nome);
                 const group = mapRef.get(key);
-                return {
-                    key,
-                    name: item.nome,
-                    color: (group && group.color) || item.coloreGruppo || ADMIN_PALETTE[0],
-                    isOrphan: false
-                };
+                return { key, name: item.nome, color: (group && group.color) || item.coloreGruppo || ADMIN_PALETTE[0], isOrphan: false };
             }
 
-            // Palazzo
             const key = normalizeAdminKey(item.adminCollegato);
             if (!key) {
-                return {
-                    key: '__ORPHAN__',
-                    name: 'Senza amministratore',
-                    color: ORPHAN_COLOR,
-                    isOrphan: true
-                };
+                return { key: '__ORPHAN__', name: 'Senza amministratore', color: ORPHAN_COLOR, isOrphan: true };
             }
             const group = mapRef.get(key);
-            return {
-                key,
-                name: item.adminCollegato.trim(),
-                color: (group && group.color) || ADMIN_PALETTE[0],
-                isOrphan: false
-            };
+            return { key, name: item.adminCollegato.trim(), color: (group && group.color) || ADMIN_PALETTE[0], isOrphan: false };
         }
 
         function populateAdminDatalist() {
             const datalist = document.getElementById('adminSuggestions');
             if (!datalist) return;
             const groups = getAdminGroupsMap();
-            datalist.innerHTML = [...groups.values()]
-                .map(g => `<option value="${escapeHtml(g.name)}"></option>`)
-                .join('');
+            datalist.innerHTML = [...groups.values()].map(g => `<option value="${escapeHtml(g.name)}"></option>`).join('');
         }
 
-        /* =========================================================
-           UTILITY
-        ========================================================= */
         function getStatusMeta(stato) {
             return STATI_CONFIG.find(s => s.value === stato) || { color: '#475569', badge: 'bg-slate-100 text-slate-700' };
         }
@@ -625,11 +702,8 @@
         function escapeHtml(str) {
             if (!str) return '';
             return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         function formatTelHref(tel) {
@@ -644,30 +718,58 @@
             window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
         }
 
-        function saveData() {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
-        }
-
-        function loadData() {
+        function loadLocalSeed() {
             try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (raw) {
-                    const parsed = JSON.parse(raw);
-                    if (Array.isArray(parsed) && parsed.length > 0) {
-                        items = parsed;
-                        return;
-                    }
+                const rawV4 = localStorage.getItem(CLOUD_FALLBACK_KEY);
+                if (rawV4) {
+                    const p = JSON.parse(rawV4);
+                    if (Array.isArray(p) && p.length > 0) return p;
+                }
+                const rawV3 = localStorage.getItem(STORAGE_KEY);
+                if (rawV3) {
+                    const p = JSON.parse(rawV3);
+                    if (Array.isArray(p) && p.length > 0) return p;
                 }
             } catch (e) {
                 console.error('Errore lettura localStorage:', e);
             }
-            items = JSON.parse(JSON.stringify(EXCEL_DATA));
-            saveData();
+            return JSON.parse(JSON.stringify(EXCEL_DATA));
         }
 
-        /* =========================================================
-           RENDERING FILTRI, KPI, LISTA E MAPPA
-        ========================================================= */
+        async function saveData() {
+            localStorage.setItem(CLOUD_FALLBACK_KEY, JSON.stringify(items));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+            if (isApplyingRemoteUpdate) return;
+            await saveGeoCRMState(items, CLOUD_FALLBACK_KEY);
+        }
+
+        async function syncAfterAuth(user) {
+            document.getElementById('authGate').classList.add('hidden');
+            setSyncBadge('Caricamento...', 'bg-blue-900 text-blue-200 border-blue-700');
+
+            const result = await loadGeoCRMState(CLOUD_FALLBACK_KEY);
+            if (result.foundInCloud && Array.isArray(result.items)) {
+                items = result.items;
+                setSyncBadge('Cloud OK', 'bg-emerald-900 text-emerald-200 border-emerald-700');
+            } else {
+                items = result.items || loadLocalSeed();
+                await saveGeoCRMState(items, CLOUD_FALLBACK_KEY);
+            }
+
+            renderAll();
+            setTimeout(() => map.invalidateSize(), 150);
+
+            subscribeGeoCRMRealtime(user.id, (remotePayload) => {
+                if (JSON.stringify(remotePayload) === JSON.stringify(items)) return;
+                isApplyingRemoteUpdate = true;
+                items = remotePayload;
+                localStorage.setItem(CLOUD_FALLBACK_KEY, JSON.stringify(items));
+                renderAll();
+                isApplyingRemoteUpdate = false;
+                showToast('Dati aggiornati in tempo reale');
+            });
+        }
+
         function populateFilterOptions() {
             const statoSelect = document.getElementById('filterStato');
             const currentStato = statoSelect.value;
@@ -724,10 +826,7 @@
 
         function createMarkerIcon(item, groupColor, highlightState = 'normal') {
             const iconSvg = item.type === 'palazzo' ? BUILDING_SVG : BRIEFCASE_SVG;
-            const stateClass = highlightState === 'dimmed'
-                ? 'pin-dimmed'
-                : (highlightState === 'highlighted' ? 'pin-highlighted' : '');
-
+            const stateClass = highlightState === 'dimmed' ? 'pin-dimmed' : (highlightState === 'highlighted' ? 'pin-highlighted' : '');
             return L.divIcon({
                 className: `custom-div-icon ${stateClass}`,
                 html: `<div class="pin-wrapper" style="background-color:${groupColor}"><div class="pin-inner">${iconSvg}</div></div>`,
@@ -741,7 +840,6 @@
             const statusOptions = STATI_CONFIG.map(s =>
                 `<option value="${escapeHtml(s.value)}" ${s.value === item.stato ? 'selected' : ''}>${escapeHtml(s.value)}</option>`
             ).join('');
-
             const typeLabel = item.type === 'palazzo' ? '🏢 Palazzo / Condominio' : '💼 Amministratore';
             const hasPhone = item.telefono && item.telefono.trim() !== '';
             const canFilterGroup = !groupInfo.isOrphan && groupInfo.key;
@@ -759,27 +857,14 @@
                         </div>
                         <div class="text-slate-600"><strong>Indirizzo:</strong> ${escapeHtml(item.indirizzo)}, ${escapeHtml(item.comune)}</div>
                         ${item.type === 'palazzo' && item.adminCollegato ? `<div><strong>Amministratore:</strong> ${escapeHtml(item.adminCollegato)}</div>` : ''}
-                        ${hasPhone ? `
-                            <div class="bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 font-semibold text-emerald-900">
-                                📞 Contatti: <a href="tel:${escapeHtml(formatTelHref(item.telefono))}" class="text-emerald-700 hover:underline">${escapeHtml(item.telefono)}</a>
-                            </div>
-                        ` : ''}
+                        ${hasPhone ? `<div class="bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 font-semibold text-emerald-900">📞 Contatti: <a href="tel:${escapeHtml(formatTelHref(item.telefono))}" class="text-emerald-700 hover:underline">${escapeHtml(item.telefono)}</a></div>` : ''}
                         ${item.email ? `<div><strong>Email/PEC:</strong> ${escapeHtml(item.email)}</div>` : ''}
                         ${item.note ? `<div class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-700"><strong>Note:</strong> ${escapeHtml(item.note)}</div>` : ''}
-
                         <div class="pt-1">
                             <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Cambio stato rapido</label>
-                            <select onchange="quickChangeStatus('${item.id}', this.value)" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white font-medium">
-                                ${statusOptions}
-                            </select>
+                            <select onchange="quickChangeStatus('${item.id}', this.value)" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white font-medium">${statusOptions}</select>
                         </div>
-
-                        ${canFilterGroup ? `
-                            <button onclick="setAdminFocusFilter('${escapeHtml(groupInfo.key)}')" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-800 font-semibold transition">
-                                🎯 Solo questo amministratore
-                            </button>
-                        ` : ''}
-
+                        ${canFilterGroup ? `<button onclick="setAdminFocusFilter('${escapeHtml(groupInfo.key)}')" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-800 font-semibold transition">🎯 Solo questo amministratore</button>` : ''}
                         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                             <button onclick="openEditModal('${item.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium transition">Modifica</button>
                             <button onclick="deleteItemWithConfirm('${item.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium transition">Elimina</button>
@@ -789,30 +874,21 @@
             `;
         }
 
-        // Disegna linee tratteggiate dal/ai pin dell'amministratore attivo o in hover
         function renderConnectionLines(groupsMap) {
             linksLayer.clearLayers();
             const focusKey = hoveredOrSelectedAdminKey || (activeAdminFilter && activeAdminFilter !== '__ORPHAN__' ? activeAdminFilter : '');
             if (!focusKey) return;
-
             const group = groupsMap.get(focusKey);
             if (!group) return;
-
             const validAdmins = group.admins.filter(a => typeof a.lat === 'number' && typeof a.lng === 'number');
             const validPalazzi = group.palazzi.filter(p => typeof p.lat === 'number' && typeof p.lng === 'number');
             if (validAdmins.length === 0 || validPalazzi.length === 0) return;
 
             validAdmins.forEach(adm => {
                 validPalazzi.forEach(pal => {
-                    L.polyline(
-                        [[adm.lat, adm.lng], [pal.lat, pal.lng]],
-                        {
-                            color: group.color,
-                            weight: 3,
-                            opacity: 0.9,
-                            dashArray: '7, 7'
-                        }
-                    ).addTo(linksLayer);
+                    L.polyline([[adm.lat, adm.lng], [pal.lat, pal.lng]], {
+                        color: group.color, weight: 3, opacity: 0.9, dashArray: '7, 7'
+                    }).addTo(linksLayer);
                 });
             });
         }
@@ -824,9 +900,7 @@
 
             const orphanCount = items.filter(i => i.type === 'palazzo' && !normalizeAdminKey(i.adminCollegato)).length;
             orphansCountEl.textContent = orphanCount;
-
-            const hasGroupFilter = Boolean(activeAdminFilter);
-            clearBtn.classList.toggle('hidden', !hasGroupFilter);
+            clearBtn.classList.toggle('hidden', !Boolean(activeAdminFilter));
 
             const groups = [...groupsMap.values()];
             if (groups.length === 0) {
@@ -834,13 +908,8 @@
             } else {
                 container.innerHTML = groups.map(g => {
                     const isActive = activeAdminFilter === g.key;
-                    const totalLinked = g.admins.length + g.palazzi.length;
                     return `
-                        <div
-                            onmouseenter="setHoverAdmin('${escapeHtml(g.key)}')"
-                            onmouseleave="setHoverAdmin('')"
-                            class="flex items-center justify-between gap-1.5 rounded-lg px-1.5 py-1 transition ${isActive ? 'bg-slate-900 text-white font-semibold' : 'hover:bg-slate-100'}"
-                        >
+                        <div onmouseenter="setHoverAdmin('${escapeHtml(g.key)}')" onmouseleave="setHoverAdmin('')" class="flex items-center justify-between gap-1.5 rounded-lg px-1.5 py-1 transition ${isActive ? 'bg-slate-900 text-white font-semibold' : 'hover:bg-slate-100'}">
                             <button onclick="toggleAdminFocusFilter('${escapeHtml(g.key)}')" class="flex items-center gap-1.5 min-w-0 text-left flex-1" title="Filtra solo questo amministratore">
                                 <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/60 shadow-sm" style="background-color:${g.color}"></span>
                                 <span class="truncate">${escapeHtml(g.name)}</span>
@@ -851,7 +920,6 @@
                 }).join('');
             }
 
-            // Banner filtro rapido nella sidebar
             const banner = document.getElementById('adminFilterBanner');
             if (activeAdminFilter) {
                 banner.classList.remove('hidden');
@@ -913,10 +981,8 @@
             renderConnectionLines(groupsMap);
 
             document.getElementById('resultsCount').textContent = `${filtered.length} element${filtered.length === 1 ? 'o' : 'i'} visualizzat${filtered.length === 1 ? 'o' : 'i'}`;
-
             const focusKey = hoveredOrSelectedAdminKey || (activeAdminFilter && activeAdminFilter !== '__ORPHAN__' ? activeAdminFilter : '');
 
-            // Render lista sidebar
             const listEl = document.getElementById('itemsList');
             if (filtered.length === 0) {
                 listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">Nessun elemento corrisponde ai filtri selezionati.</div>`;
@@ -928,12 +994,7 @@
                     const hasPhone = item.telefono && item.telefono.trim() !== '';
                     const isInFocus = focusKey && groupInfo.key === focusKey;
                     return `
-                        <div
-                            onclick="focusItem('${item.id}')"
-                            onmouseenter="setHoverAdmin('${!groupInfo.isOrphan ? escapeHtml(groupInfo.key) : ''}')"
-                            onmouseleave="setHoverAdmin('')"
-                            class="p-3 rounded-xl border cursor-pointer transition bg-white shadow-sm ${isInFocus ? 'border-slate-900 ring-2 ring-slate-900/15' : 'border-slate-200 hover:border-blue-400 hover:bg-blue-50/40'}"
-                        >
+                        <div onclick="focusItem('${item.id}')" onmouseenter="setHoverAdmin('${!groupInfo.isOrphan ? escapeHtml(groupInfo.key) : ''}')" onmouseleave="setHoverAdmin('')" class="p-3 rounded-xl border cursor-pointer transition bg-white shadow-sm ${isInFocus ? 'border-slate-900 ring-2 ring-slate-900/15' : 'border-slate-200 hover:border-blue-400 hover:bg-blue-50/40'}">
                             <div class="flex items-start justify-between gap-2">
                                 <div class="text-xs font-bold text-slate-900 leading-snug flex items-center gap-1.5">
                                     <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${groupInfo.color}"></span>
@@ -949,37 +1010,25 @@
                 }).join('');
             }
 
-            // Render marker mappa
             markersLayer.clearLayers();
             markersMap.clear();
             filtered.forEach(item => {
                 if (typeof item.lat !== 'number' || typeof item.lng !== 'number') return;
                 const groupInfo = getItemGroupInfo(item, groupsMap);
-
-                let highlightState = 'normal';
-                if (focusKey) {
-                    highlightState = groupInfo.key === focusKey ? 'highlighted' : 'dimmed';
-                }
-
+                const highlightState = focusKey ? (groupInfo.key === focusKey ? 'highlighted' : 'dimmed') : 'normal';
                 const marker = L.marker([item.lat, item.lng], {
                     icon: createMarkerIcon(item, groupInfo.color, highlightState),
                     zIndexOffset: highlightState === 'highlighted' ? 600 : 0
-                })
-                    .bindPopup(buildPopupHtml(item, groupInfo), { maxWidth: 300 });
+                }).bindPopup(buildPopupHtml(item, groupInfo), { maxWidth: 300 });
 
-                marker.on('mouseover', () => {
-                    if (!groupInfo.isOrphan) setHoverAdmin(groupInfo.key);
-                });
-                marker.on('mouseout', () => {
-                    setHoverAdmin('');
-                });
+                marker.on('mouseover', () => { if (!groupInfo.isOrphan) setHoverAdmin(groupInfo.key); });
+                marker.on('mouseout', () => setHoverAdmin(''));
                 marker.on('click', () => {
                     if (!groupInfo.isOrphan) {
                         hoveredOrSelectedAdminKey = groupInfo.key;
                         renderConnectionLines(groupsMap);
                     }
                 });
-
                 marker.addTo(markersLayer);
                 markersMap.set(item.id, marker);
             });
@@ -990,22 +1039,15 @@
             if (!item) return;
             map.flyTo([item.lat, item.lng], 17, { duration: 0.55 });
             const marker = markersMap.get(id);
-            if (marker) {
-                setTimeout(() => marker.openPopup(), 350);
-            }
-            if (window.innerWidth < 1024) {
-                document.getElementById('sidebar').classList.add('-translate-x-full');
-            }
+            if (marker) setTimeout(() => marker.openPopup(), 350);
+            if (window.innerWidth < 1024) document.getElementById('sidebar').classList.add('-translate-x-full');
         }
 
-        /* =========================================================
-           AZIONI CRUD E STATO
-        ========================================================= */
-        function quickChangeStatus(id, newStatus) {
+        async function quickChangeStatus(id, newStatus) {
             const item = items.find(i => i.id === id);
             if (!item) return;
             item.stato = newStatus;
-            saveData();
+            await saveData();
             renderAll();
             const marker = markersMap.get(id);
             if (marker) marker.openPopup();
@@ -1043,7 +1085,6 @@
             document.getElementById('fieldLat').value = item.lat;
             document.getElementById('fieldLng').value = item.lng;
             document.getElementById('fieldNote').value = item.note || '';
-
             document.getElementById('itemModal').classList.remove('hidden');
         }
 
@@ -1052,7 +1093,6 @@
             const title = document.getElementById('modalTitle');
             const statoSelect = document.getElementById('fieldStato');
             statoSelect.innerHTML = STATI_CONFIG.map(s => `<option value="${escapeHtml(s.value)}">${escapeHtml(s.value)}</option>`).join('');
-
             const groupsMap = getAdminGroupsMap();
 
             if (type === 'palazzo') {
@@ -1067,7 +1107,6 @@
                 document.getElementById('labelNome').textContent = 'Nome / Studio *';
                 document.getElementById('palazzoFields').classList.add('hidden');
                 document.getElementById('adminColorField').classList.remove('hidden');
-
                 const currentName = document.getElementById('fieldNome').value.trim();
                 const existingGroup = groupsMap.get(normalizeAdminKey(currentName));
                 document.getElementById('fieldColoreGruppo').value = existingGroup ? existingGroup.color : ADMIN_PALETTE[groupsMap.size % ADMIN_PALETTE.length];
@@ -1086,7 +1125,7 @@
             document.getElementById('itemModal').classList.add('hidden');
         }
 
-        document.getElementById('itemForm').addEventListener('submit', (e) => {
+        document.getElementById('itemForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const id = document.getElementById('itemId').value;
             const type = document.getElementById('itemType').value;
@@ -1117,7 +1156,7 @@
                 showToast('Nuovo elemento aggiunto sulla mappa!');
             }
 
-            saveData();
+            await saveData();
             closeModal();
             renderAll();
             focusItem(record.id);
@@ -1126,21 +1165,14 @@
         function deleteItemWithConfirm(id) {
             const item = items.find(i => i.id === id);
             if (!item) return;
-            openConfirm(
-                'Elimina elemento',
-                `Vuoi eliminare definitivamente "${item.nome}"?`,
-                () => {
-                    items = items.filter(i => i.id !== id);
-                    saveData();
-                    renderAll();
-                    showToast('Elemento eliminato');
-                }
-            );
+            openConfirm('Elimina elemento', `Vuoi eliminare definitivamente "${item.nome}"?`, async () => {
+                items = items.filter(i => i.id !== id);
+                await saveData();
+                renderAll();
+                showToast('Elemento eliminato');
+            });
         }
 
-        /* =========================================================
-           BACKUP: ESPORTA / IMPORTA JSON, CSV E RIPRISTINO EXCEL
-        ========================================================= */
         function exportJSON() {
             const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
             const url = URL.createObjectURL(blob);
@@ -1175,12 +1207,12 @@
             const file = event.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = (e) => {
+            reader.onload = async (e) => {
                 try {
                     const imported = JSON.parse(e.target.result);
                     if (!Array.isArray(imported)) throw new Error('Formato non valido');
                     items = imported;
-                    saveData();
+                    await saveData();
                     renderAll();
                     showToast(`Importati ${items.length} elementi`);
                 } catch (err) {
@@ -1192,35 +1224,24 @@
         }
 
         function restoreExcelDataWithConfirm() {
-            openConfirm(
-                'Ripristina dati Excel',
-                'Vuoi ricaricare i 18 palazzi e gli 8 amministratori con indirizzo dal file Scouting Commerciale.xlsx? Eventuali modifiche attuali verranno sovrascritte.',
-                () => {
-                    items = JSON.parse(JSON.stringify(EXCEL_DATA));
-                    saveData();
-                    resetFilters();
-                    map.setView([40.3495, 14.9935], 15);
-                    showToast('Dati Excel ripristinati (26 punti)');
-                }
-            );
+            openConfirm('Ripristina dati Excel', 'Vuoi ricaricare i 18 palazzi e gli 8 amministratori con indirizzo dal file Scouting Commerciale.xlsx?', async () => {
+                items = JSON.parse(JSON.stringify(EXCEL_DATA));
+                await saveData();
+                resetFilters();
+                map.setView([40.3495, 14.9935], 15);
+                showToast('Dati Excel ripristinati (26 punti)');
+            });
         }
 
         function clearAllWithConfirm() {
-            openConfirm(
-                'Svuota tutto l’archivio',
-                'Questa operazione eliminerà tutti i punti salvati nel browser. Esporta prima un backup JSON se ti serve.',
-                () => {
-                    items = [];
-                    saveData();
-                    renderAll();
-                    showToast('Archivio svuotato');
-                }
-            );
+            openConfirm('Svuota tutto l’archivio', 'Questa operazione eliminerà tutti i punti salvati.', async () => {
+                items = [];
+                await saveData();
+                renderAll();
+                showToast('Archivio svuotato');
+            });
         }
 
-        /* =========================================================
-           CONFERME, CLICK MAPPA & EVENTI UI
-        ========================================================= */
         function openConfirm(title, message, onConfirm) {
             document.getElementById('confirmTitle').textContent = title;
             document.getElementById('confirmMessage').textContent = message;
@@ -1233,8 +1254,8 @@
             confirmCallback = null;
         }
 
-        document.getElementById('confirmActionBtn').addEventListener('click', () => {
-            if (confirmCallback) confirmCallback();
+        document.getElementById('confirmActionBtn').addEventListener('click', async () => {
+            if (confirmCallback) await confirmCallback();
             closeConfirm();
         });
 
@@ -1297,69 +1318,41 @@
             document.getElementById('sidebar').classList.toggle('-translate-x-full');
         });
 
-        // Avvio
-        window.addEventListener('DOMContentLoaded', () => {
-            setTimeout(() => map.invalidateSize(), 150);
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errEl = document.getElementById('loginError');
+            const btn = document.getElementById('loginSubmitBtn');
+            errEl.classList.add('hidden');
+            btn.disabled = true;
+            btn.textContent = 'Accesso in corso...';
+
+            try {
+                const email = document.getElementById('loginEmail').value.trim();
+                const password = document.getElementById('loginPassword').value;
+                const user = await signInGeoCRM(email, password);
+                await syncAfterAuth(user);
+                showToast('Sincronizzazione cloud attiva!');
+            } catch (err) {
+                errEl.textContent = err.message || 'Credenziali non valide.';
+                errEl.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Accedi e sincronizza';
+            }
         });
-        loadData();
-        renderAll();
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            items = loadLocalSeed();
+            renderAll();
+            setTimeout(() => map.invalidateSize(), 150);
+
+            const { data: { session } } = await sb.auth.getSession();
+            if (session?.user) {
+                await syncAfterAuth(session.user);
+            } else {
+                document.getElementById('authGate').classList.remove('hidden');
+            }
+        });
     </script>
-<!-- SUPABASE GEOCRM SYNC -->
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-  const SUPABASE_URL = "https://iyczgrwdtunfoxizwsjl.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_Hp8s9LfGF-_UlBn3iYhYxw_pUKkRDnM";
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-
-  async function signInGeoCRM(email, password) {
-    const { data, error } = await sb.auth.signInWithPassword({ email, password });
-    if (error) throw error;
-    return data.user;
-  }
-
-  async function loadGeoCRMState(fallbackKey = "geocrm_condomini_agropoli_v4") {
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) return JSON.parse(localStorage.getItem(fallbackKey) || "null");
-
-    const { data, error } = await sb
-      .from("geocrm_state")
-      .select("payload, updated_at")
-      .eq("id", user.id)
-      .maybeSingle();
-
-    if (error) {
-      console.warn("Lettura cloud fallita, uso cache locale:", error.message);
-      return JSON.parse(localStorage.getItem(fallbackKey) || "null");
-    }
-    if (data?.payload) {
-      localStorage.setItem(fallbackKey, JSON.stringify(data.payload));
-      return data.payload;
-    }
-    return JSON.parse(localStorage.getItem(fallbackKey) || "null");
-  }
-
-  async function saveGeoCRMState(payload, fallbackKey = "geocrm_condomini_agropoli_v4") {
-    localStorage.setItem(fallbackKey, JSON.stringify(payload));
-    const { data: { user } } = await sb.auth.getUser();
-    if (!user) return;
-
-    const { error } = await sb.from("geocrm_state").upsert({
-      id: user.id,
-      user_id: user.id,
-      payload,
-      updated_at: new Date().toISOString()
-    });
-    if (error) console.warn("Salvataggio cloud fallito:", error.message);
-  }
-
-  function subscribeGeoCRMRealtime(onRemoteUpdate) {
-    return sb
-      .channel("geocrm_state_changes")
-      .on("postgres_changes", { event: "*", schema: "public", table: "geocrm_state" }, (evt) => {
-        if (evt.new?.payload) onRemoteUpdate(evt.new.payload);
-      })
-      .subscribe();
-  }
-</script>
 </body>
 </html>
