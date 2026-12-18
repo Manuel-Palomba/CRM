@@ -1,0 +1,1308 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoCRM Condomini - Agropoli</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            max-width: 100vw;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Inter', sans-serif;
+        }
+        /* Scrollbar pulita per sidebar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Marker Leaflet personalizzati */
+        .custom-div-icon {
+            background: transparent;
+            border: none;
+        }
+        .pin-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 50% 50% 50% 0;
+            transform: rotate(-45deg);
+            box-shadow: 0 4px 10px rgba(15, 23, 42, 0.38);
+            border: 2.5px solid #ffffff;
+            transition: transform 0.15s ease;
+        }
+        .pin-wrapper:hover {
+            transform: rotate(-45deg) scale(1.14);
+        }
+        .pin-inner {
+            transform: rotate(45deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+        }
+        /* Evidenziazione gruppo attivo / attenuazione altri pin */
+        .pin-dimmed .pin-wrapper {
+            opacity: 0.28;
+            filter: grayscale(0.45);
+            transform: rotate(-45deg) scale(0.92);
+        }
+        .pin-highlighted .pin-wrapper {
+            transform: rotate(-45deg) scale(1.18);
+            box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.25), 0 8px 18px rgba(15, 23, 42, 0.45);
+            z-index: 999;
+        }
+        /* Popup Leaflet pulito */
+        .leaflet-popup-content-wrapper {
+            border-radius: 14px;
+            box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.28);
+            padding: 0;
+            overflow: hidden;
+        }
+        .leaflet-popup-content {
+            margin: 0;
+            min-width: 265px;
+            max-width: 300px;
+        }
+        /* Controllo livelli Esri pulito */
+        .leaflet-control-layers {
+            border-radius: 10px !important;
+            border: 1px solid #e2e8f0 !important;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12) !important;
+            font-family: 'Inter', sans-serif;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 flex flex-col h-screen w-full max-w-[100vw] overflow-hidden">
+
+    <!-- Header superiore (con margini sicuri per evitare tagli a destra) -->
+    <header class="w-full max-w-[100vw] bg-slate-900 text-white px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 shadow-md z-30 shrink-0 overflow-hidden">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <!-- Pulsante toggle sidebar mobile -->
+            <button id="toggleSidebarBtn" class="lg:hidden p-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition shrink-0" aria-label="Apri o chiudi pannello">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
+                </svg>
+            </button>
+            <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shadow shrink-0">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a2 2 0 01-2.828 0l-4.243-4.243a8 8 0 1111.314 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+            </div>
+            <div class="min-w-0">
+                <h1 class="text-sm sm:text-base font-bold leading-tight truncate">GeoCRM Condomini</h1>
+                <p class="text-[11px] text-slate-400 hidden sm:block truncate">Agropoli · Capaccio Paestum · Battipaglia · Salerno</p>
+            </div>
+        </div>
+
+        <!-- Azioni rapide header -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 pr-0.5">
+            <button onclick="openModal('palazzo')" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs sm:text-sm font-medium flex items-center gap-1 shadow transition whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span>Palazzo</span>
+            </button>
+            <button onclick="openModal('amministratore')" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-xs sm:text-sm font-medium flex items-center gap-1 shadow transition whitespace-nowrap">
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+                <span class="hidden sm:inline">Amministratore</span>
+                <span class="sm:hidden">Admin</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Layout principale: Sidebar + Mappa -->
+    <div class="flex flex-1 min-h-0 overflow-hidden relative w-full max-w-[100vw]">
+
+        <!-- Sidebar laterale -->
+        <aside id="sidebar" class="w-full sm:w-[370px] max-w-full bg-white border-r border-slate-200 flex flex-col z-20 absolute lg:relative inset-y-0 left-0 transform transition-transform duration-200 shadow-xl lg:shadow-none shrink-0">
+
+            <!-- KPI compatti -->
+            <div class="grid grid-cols-4 gap-1.5 p-3 bg-slate-50 border-b border-slate-200 shrink-0">
+                <div class="bg-white rounded-lg p-2 border border-slate-200 text-center">
+                    <div id="kpiPalazzi" class="text-lg font-bold text-blue-600 leading-none">0</div>
+                    <div class="text-[10px] font-medium text-slate-500 mt-1">Palazzi</div>
+                </div>
+                <div class="bg-white rounded-lg p-2 border border-slate-200 text-center">
+                    <div id="kpiAdmin" class="text-lg font-bold text-purple-600 leading-none">0</div>
+                    <div class="text-[10px] font-medium text-slate-500 mt-1">Admin</div>
+                </div>
+                <div class="bg-white rounded-lg p-2 border border-slate-200 text-center">
+                    <div id="kpiContatti" class="text-lg font-bold text-emerald-600 leading-none">0</div>
+                    <div class="text-[10px] font-medium text-slate-500 mt-1">Contatti</div>
+                </div>
+                <div class="bg-white rounded-lg p-2 border border-slate-200 text-center">
+                    <div id="kpiPotenziali" class="text-lg font-bold text-amber-600 leading-none">0</div>
+                    <div class="text-[10px] font-medium text-slate-500 mt-1">Potenziali</div>
+                </div>
+            </div>
+
+            <!-- Ricerca e Filtri -->
+            <div class="p-3 border-b border-slate-200 space-y-2.5 shrink-0">
+                <div class="relative">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
+                    </svg>
+                    <input id="searchInput" type="text" placeholder="Cerca via, nome, telefono, note..." class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                </div>
+
+                <!-- Segmented control Tipo -->
+                <div class="grid grid-cols-3 gap-1 bg-slate-100 p-1 rounded-lg text-xs font-medium">
+                    <button data-type="tutti" class="filter-type-btn py-1.5 rounded-md bg-white text-slate-900 shadow-sm transition">Tutti</button>
+                    <button data-type="palazzo" class="filter-type-btn py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">🏢 Palazzi</button>
+                    <button data-type="amministratore" class="filter-type-btn py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">💼 Admin</button>
+                </div>
+
+                <!-- Select Stato & Comune -->
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="filterStato" class="text-xs px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Tutti gli stati</option>
+                    </select>
+                    <select id="filterComune" class="text-xs px-2.5 py-2 bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="">Tutti i comuni</option>
+                    </select>
+                </div>
+
+                <!-- Banner filtro rapido "Solo questo amministratore" -->
+                <div id="adminFilterBanner" class="hidden items-center justify-between gap-2 bg-slate-900 text-white rounded-lg px-2.5 py-1.5 text-[11px]">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                        <span id="adminFilterDot" class="w-2.5 h-2.5 rounded-full border border-white shrink-0"></span>
+                        <span id="adminFilterLabel" class="truncate font-medium">Gruppo attivo</span>
+                    </div>
+                    <button onclick="clearAdminFocusFilter()" class="text-amber-300 hover:text-amber-200 font-semibold whitespace-nowrap shrink-0">Mostra tutti</button>
+                </div>
+
+                <div class="flex items-center justify-between text-[11px] text-slate-500 pt-0.5">
+                    <span id="resultsCount">0 elementi visualizzati</span>
+                    <button onclick="resetFilters()" class="text-blue-600 hover:underline font-medium">Azzera filtri</button>
+                </div>
+            </div>
+
+            <!-- Lista risultati filtrati -->
+            <div id="itemsList" class="flex-1 overflow-y-auto p-3 space-y-2">
+                <!-- Popolato dinamicamente -->
+            </div>
+
+            <!-- Footer Backup / Esportazione -->
+            <div class="p-3 border-t border-slate-200 bg-slate-50 shrink-0 space-y-2">
+                <div class="grid grid-cols-3 gap-1.5">
+                    <button onclick="exportJSON()" class="px-2 py-1.5 text-[11px] font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-100 transition text-slate-700" title="Scarica backup completo JSON">
+                        Esporta JSON
+                    </button>
+                    <button onclick="exportCSV()" class="px-2 py-1.5 text-[11px] font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-100 transition text-slate-700" title="Scarica tabella CSV per Excel">
+                        Esporta CSV
+                    </button>
+                    <label class="px-2 py-1.5 text-[11px] font-medium bg-white border border-slate-300 rounded-lg hover:bg-slate-100 transition text-slate-700 text-center cursor-pointer" title="Ripristina da file JSON">
+                        Importa JSON
+                        <input id="importJsonInput" type="file" accept=".json" class="hidden" onchange="importJSON(event)">
+                    </label>
+                </div>
+                <div class="flex items-center justify-between text-[11px]">
+                    <button onclick="restoreExcelDataWithConfirm()" class="text-blue-600 hover:text-blue-700 font-semibold transition">Ripristina dati Excel</button>
+                    <button onclick="clearAllWithConfirm()" class="text-rose-600 hover:text-rose-700 font-medium transition">Svuota tutto</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Contenitore Mappa -->
+        <main class="flex-1 relative min-w-0 h-full overflow-hidden">
+            <!-- Elemento DOM richiesto da Leaflet per inizializzare la mappa -->
+            <div id="map" class="w-full h-full z-10"></div>
+
+            <!-- Legenda dinamica gruppi amministratore + palazzi senza admin -->
+            <div class="hidden sm:block absolute bottom-7 right-4 z-[400] bg-white/95 backdrop-blur rounded-xl shadow-lg border border-slate-200 p-3 text-[11px] w-[245px] max-h-[62vh] flex flex-col">
+                <div class="font-semibold text-slate-800 mb-1.5 flex items-center justify-between shrink-0">
+                    <span>Gruppi Amministratori</span>
+                    <div class="flex items-center gap-1">
+                        <button id="clearLegendFilterBtn" onclick="clearAdminFocusFilter()" class="hidden text-[10px] text-blue-600 hover:underline font-semibold">Tutti</button>
+                        <button onclick="this.parentElement.parentElement.nextElementSibling.classList.toggle('hidden')" class="text-slate-400 hover:text-slate-700 font-bold px-1">±</button>
+                    </div>
+                </div>
+                <div class="overflow-y-auto pr-1 space-y-1.5 text-slate-600">
+                    <div class="flex items-center justify-between text-[10px] text-slate-500 pb-1 border-b border-slate-100">
+                        <span>🏢 Palazzo</span>
+                        <span>💼 Amministratore</span>
+                    </div>
+                    <div id="legendGroupsContainer" class="space-y-1">
+                        <!-- Popolato dinamicamente -->
+                    </div>
+                    <div class="pt-1.5 mt-1 border-t border-slate-100 flex items-center justify-between gap-1">
+                        <button onclick="toggleOrphansFilter()" class="flex items-center gap-1.5 text-left hover:text-slate-900 font-medium">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:#64748b"></span>
+                            <span>Senza amministratore</span>
+                        </button>
+                        <span id="legendOrphansCount" class="text-[10px] text-slate-400 font-mono">0</span>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scelta rapida al click sulla mappa -->
+    <div id="mapClickMenu" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[1px] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xs p-5 space-y-3">
+            <h3 class="text-sm font-bold text-slate-900">Aggiungi qui un nuovo punto</h3>
+            <p id="mapClickCoords" class="text-xs text-slate-500 font-mono bg-slate-100 rounded-lg px-2.5 py-1.5"></p>
+            <div class="grid grid-cols-1 gap-2">
+                <button id="btnAddPalazzoAtCoords" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
+                    <span>🏢 Nuovo Palazzo</span>
+                </button>
+                <button id="btnAddAdminAtCoords" class="w-full py-2.5 px-4 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold flex items-center justify-center gap-2 transition">
+                    <span>💼 Nuovo Amministratore</span>
+                </button>
+                <button onclick="closeMapClickMenu()" class="w-full py-2 text-xs font-medium text-slate-500 hover:text-slate-800">Annulla</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Form Aggiungi / Modifica -->
+    <div id="itemModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg border border-slate-200 overflow-hidden my-auto">
+            <div id="modalHeader" class="px-5 py-4 bg-blue-600 text-white flex items-center justify-between">
+                <h2 id="modalTitle" class="text-base font-bold">Nuovo Elemento</h2>
+                <button onclick="closeModal()" class="p-1 rounded-lg hover:bg-white/20 transition" aria-label="Chiudi">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <form id="itemForm" class="p-5 space-y-3.5 max-h-[80vh] overflow-y-auto">
+                <input type="hidden" id="itemId">
+                <input type="hidden" id="itemType">
+
+                <div>
+                    <label id="labelNome" class="block text-xs font-semibold text-slate-700 mb-1">Nome / Riferimento *</label>
+                    <input id="fieldNome" type="text" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Indirizzo *</label>
+                        <input id="fieldIndirizzo" type="text" required placeholder="Es. Via San Francesco 36" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Comune *</label>
+                        <input id="fieldComune" list="comuniSuggestions" type="text" required placeholder="Agropoli" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <datalist id="comuniSuggestions">
+                            <option value="Agropoli">
+                            <option value="Capaccio Paestum">
+                            <option value="Battipaglia">
+                            <option value="Salerno">
+                            <option value="Eboli">
+                        </datalist>
+                    </div>
+                </div>
+
+                <!-- Riga Contatti sempre ben visibile nella scheda dettaglio/modifica -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-emerald-50/60 border border-emerald-200 rounded-xl p-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-emerald-900 mb-1">📞 Contatti / Telefono</label>
+                        <input id="fieldTelefono" type="text" placeholder="Es. 0974 827201" class="w-full px-3 py-2 text-sm bg-white border border-emerald-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-emerald-900 mb-1">Email / PEC (opzionale)</label>
+                        <input id="fieldEmail" type="text" placeholder="studio@pec.it" class="w-full px-3 py-2 text-sm bg-white border border-emerald-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <!-- Campo Amministratore collegato (solo per Palazzo) -->
+                <div id="palazzoFields">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Amministratore collegato</label>
+                    <input id="fieldAdminCollegato" list="adminSuggestions" type="text" placeholder="Es. Scotti Maurizio" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <datalist id="adminSuggestions"></datalist>
+                </div>
+
+                <!-- Colore personalizzato del gruppo (per Amministratore) -->
+                <div id="adminColorField" class="hidden flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                    <div>
+                        <label for="fieldColoreGruppo" class="block text-xs font-semibold text-slate-800">Colore gruppo (Admin + Palazzi)</label>
+                        <span class="text-[10px] text-slate-500">Usato per pin e linee di collegamento</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input id="fieldColoreGruppo" type="color" value="#7c3aed" class="w-9 h-8 rounded cursor-pointer border border-slate-300 bg-white">
+                        <button type="button" onclick="resetAdminCustomColor()" class="text-[11px] text-slate-500 hover:text-slate-800 underline">Auto</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Stato *</label>
+                        <select id="fieldStato" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Data</label>
+                        <input id="fieldData" type="date" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Latitudine *</label>
+                        <input id="fieldLat" type="number" step="any" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Longitudine *</label>
+                        <input id="fieldLng" type="number" step="any" required class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg font-mono focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Note</label>
+                    <textarea id="fieldNote" rows="2" placeholder="Aggiungi dettagli utili..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition">Annulla</button>
+                    <button type="submit" class="px-5 py-2 text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-lg shadow transition">Salva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modale di conferma personalizzata -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-[60] bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 space-y-4 border border-slate-200">
+            <h3 id="confirmTitle" class="text-base font-bold text-slate-900">Conferma azione</h3>
+            <p id="confirmMessage" class="text-sm text-slate-600"></p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeConfirm()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg">Annulla</button>
+                <button id="confirmActionBtn" class="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg">Conferma</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast notifiche -->
+    <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[70] bg-slate-900 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl shadow-xl"></div>
+
+    <script>
+        /* =========================================================
+           CONFIGURAZIONE STATI, COLORI E ICONE SVG
+        ========================================================= */
+        const STORAGE_KEY = 'geocrm_condomini_agropoli_v3';
+        const ORPHAN_COLOR = '#64748b'; // Grigio ardesia fisso per palazzi senza amministratore
+
+        // Palette ad alto contrasto assegnata automaticamente agli amministratori
+        const ADMIN_PALETTE = [
+            '#7c3aed', // Viola
+            '#0284c7', // Azzurro intenso
+            '#059669', // Smeraldo
+            '#d97706', // Ambra/Senape
+            '#e11d48', // Cremisi
+            '#0d9488', // Petrolio/Teal
+            '#4f46e5', // Indaco
+            '#c026d3', // Fucsia
+            '#ea580c', // Arancio bruciato
+            '#16a34a', // Verde brillante
+            '#9333ea', // Porpora
+            '#0369a1'  // Blu cobalto
+        ];
+
+        const STATI_CONFIG = [
+            { value: 'Da bussare', color: '#2563eb', badge: 'bg-blue-100 text-blue-800' },
+            { value: 'Nuovo contatto', color: '#9333ea', badge: 'bg-purple-100 text-purple-800' },
+            { value: 'Registrato potenziale', color: '#059669', badge: 'bg-emerald-100 text-emerald-800' },
+            { value: 'Contatto non trovato', color: '#e11d48', badge: 'bg-rose-100 text-rose-800' },
+            { value: 'In trattativa / Appunt.', color: '#f59e0b', badge: 'bg-amber-100 text-amber-800' }
+        ];
+
+        const BUILDING_SVG = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"/></svg>`;
+        const BRIEFCASE_SVG = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>`;
+
+        /* =========================================================
+           DATI PRECARICATI: "Scouting Commerciale.xlsx" (Agropoli)
+           18 Palazzi + 8 Amministratori CON indirizzo
+        ========================================================= */
+        const EXCEL_DATA = [
+            // --- 18 PALAZZI ---
+            { id: 'pal-1', type: 'palazzo', nome: 'Palazzo Via San Pio X', indirizzo: 'Via San Pio X', comune: 'Agropoli', lat: 40.3516, lng: 14.9918, adminCollegato: 'Scotti Maurizio', telefono: '0974827201', email: '', stato: 'Nuovo contatto', note: '' },
+            { id: 'pal-2', type: 'palazzo', nome: 'Palazzo Via Granatelle 6', indirizzo: 'Via Granatelle 6', comune: 'Agropoli', lat: 40.3489, lng: 14.9953, adminCollegato: '', telefono: '', email: '', stato: 'Da bussare', note: '' },
+            { id: 'pal-3', type: 'palazzo', nome: 'Palazzo Via Giosuè Carducci 24', indirizzo: 'Via Giosuè Carducci 24', comune: 'Agropoli', lat: 40.3474, lng: 14.9906, adminCollegato: 'Lucia Serrapede', telefono: '', email: '', stato: 'Nuovo contatto', note: '' },
+            { id: 'pal-4', type: 'palazzo', nome: 'Palazzo Viale Europa 3', indirizzo: 'Viale Europa 3', comune: 'Agropoli', lat: 40.3502, lng: 14.9964, adminCollegato: '', telefono: '', email: '', stato: 'Da bussare', note: '' },
+            { id: 'pal-5', type: 'palazzo', nome: 'Palazzo Via Flavio Gioia 15', indirizzo: 'Via Flavio Gioia 15', comune: 'Agropoli', lat: 40.3477, lng: 14.9924, adminCollegato: '', telefono: '', email: '', stato: 'Da bussare', note: '' },
+            { id: 'pal-6', type: 'palazzo', nome: 'Palazzo Via Flavio Gioia 69', indirizzo: 'Via Flavio Gioia 69', comune: 'Agropoli', lat: 40.3469, lng: 14.9937, adminCollegato: '', telefono: '', email: '', stato: 'Da bussare', note: '' },
+            { id: 'pal-7', type: 'palazzo', nome: 'Palazzo Via Flavio Gioia', indirizzo: 'Via Flavio Gioia', comune: 'Agropoli', lat: 40.3472, lng: 14.9931, adminCollegato: 'Di Cunto Massimo', telefono: '3478146168', email: '', stato: 'Nuovo contatto', note: 'Non risponde più agli inquilini' },
+            { id: 'pal-8', type: 'palazzo', nome: 'Palazzo Via San Francesco 2', indirizzo: 'Via San Francesco 2', comune: 'Agropoli', lat: 40.3484, lng: 14.9882, adminCollegato: 'Francesco Cianfrone', telefono: '3332127145', email: '', stato: 'Nuovo contatto', note: 'Proprietario' },
+            { id: 'pal-9', type: 'palazzo', nome: 'Palazzo Viale Europa 15', indirizzo: 'Viale Europa 15', comune: 'Agropoli', lat: 40.3508, lng: 14.9973, adminCollegato: 'Avv. Maria Grazia Malandrino', telefono: '0974821375', email: '', stato: 'Nuovo contatto', note: '' },
+            { id: 'pal-10', type: 'palazzo', nome: 'Palazzo Via San Francesco 36', indirizzo: 'Via San Francesco 36', comune: 'Agropoli', lat: 40.3481, lng: 14.9866, adminCollegato: 'Donato Antelmi', telefono: '0974 822903', email: '', stato: 'Nuovo contatto', note: '' },
+            { id: 'pal-11', type: 'palazzo', nome: 'Palazzo Viale Europa 31', indirizzo: 'Viale Europa 31', comune: 'Agropoli', lat: 40.3514, lng: 14.9984, adminCollegato: 'Marco Cocozza', telefono: '', email: '', stato: 'Nuovo contatto', note: '' },
+            { id: 'pal-12', type: 'palazzo', nome: 'Palazzo Via Piave 52', indirizzo: 'Via Piave 52', comune: 'Agropoli', lat: 40.3497, lng: 14.9935, adminCollegato: 'Comunale Crisci', telefono: '', email: '', stato: 'Nuovo contatto', note: '' },
+            { id: 'pal-13', type: 'palazzo', nome: 'Palazzo Via Piave 23', indirizzo: 'Via Piave 23', comune: 'Agropoli', lat: 40.3492, lng: 14.9916, adminCollegato: 'Pietro Paolino', telefono: '3452425656', email: '', stato: 'Registrato potenziale', note: '' },
+            { id: 'pal-14', type: 'palazzo', nome: 'Palazzo Via Carmine Rossi snc', indirizzo: 'Via Carmine Rossi snc', comune: 'Agropoli', lat: 40.3522, lng: 14.9949, adminCollegato: 'Michela Russo', telefono: '', email: '', stato: 'Registrato potenziale', note: '' },
+            { id: 'pal-15', type: 'palazzo', nome: 'Palazzo Via Giovanni Amendola 34', indirizzo: 'Via Giovanni Amendola 34', comune: 'Agropoli', lat: 40.3466, lng: 14.9901, adminCollegato: 'Maurizio Napolitano', telefono: '338 103 8023', email: '', stato: 'Registrato potenziale', note: '' },
+            { id: 'pal-16', type: 'palazzo', nome: 'Palazzo Via Quinto Sella 5', indirizzo: 'Via Quinto Sella 5', comune: 'Agropoli', lat: 40.3487, lng: 14.9989, adminCollegato: 'Cariello', telefono: '', email: '', stato: 'Contatto non trovato', note: 'Trovato in portineria, non presente su Albert, lasciato bigliettino' },
+            { id: 'pal-17', type: 'palazzo', nome: 'Palazzo Via Piave 43', indirizzo: 'Via Piave 43', comune: 'Agropoli', lat: 40.3495, lng: 14.9928, adminCollegato: '', telefono: '', email: '', stato: 'Contatto non trovato', note: '' },
+            { id: 'pal-18', type: 'palazzo', nome: 'Palazzo Via Filippo Patella 76', indirizzo: 'Via Filippo Patella 76', comune: 'Agropoli', lat: 40.3506, lng: 14.9903, adminCollegato: '', telefono: '', email: '', stato: 'Contatto non trovato', note: '' },
+
+            // --- 8 AMMINISTRATORI CON INDIRIZZO ---
+            { id: 'adm-1', type: 'amministratore', nome: 'Scotti Maurizio', indirizzo: 'Via Granatelle 14', comune: 'Agropoli', lat: 40.3491, lng: 14.9960, telefono: '0974827201', email: '', stato: 'Nuovo contatto', note: 'Palazzo: Via San Pio X' },
+            { id: 'adm-2', type: 'amministratore', nome: 'Lucia Serrapede', indirizzo: 'Via Flavio Gioia', comune: 'Agropoli', lat: 40.3475, lng: 14.9929, telefono: '', email: '', stato: 'Nuovo contatto', note: 'Palazzo: Via Giosuè Carducci 24' },
+            { id: 'adm-3', type: 'amministratore', nome: 'Francesco Cianfrone', indirizzo: 'Via San Francesco 2B', comune: 'Agropoli', lat: 40.3485, lng: 14.9879, telefono: '3332127145', email: '', stato: 'Nuovo contatto', note: 'Proprietario - Palazzo: Via San Francesco 2' },
+            { id: 'adm-4', type: 'amministratore', nome: 'Avv. Maria Grazia Malandrino', indirizzo: 'Via Piave 52', comune: 'Agropoli', lat: 40.3499, lng: 14.9938, telefono: '0974821375', email: '', stato: 'Nuovo contatto', note: 'Palazzo: Viale Europa 15' },
+            { id: 'adm-5', type: 'amministratore', nome: 'Donato Antelmi', indirizzo: 'Via San Francesco 17', comune: 'Agropoli', lat: 40.3483, lng: 14.9872, telefono: '0974 822903', email: '', stato: 'Nuovo contatto', note: 'Palazzo: Via San Francesco 36' },
+            { id: 'adm-6', type: 'amministratore', nome: 'Pietro Paolino', indirizzo: 'Via Piave 23/B', comune: 'Agropoli', lat: 40.3493, lng: 14.9919, telefono: '3452425656', email: '', stato: 'Registrato potenziale', note: 'Palazzo: Via Piave 23' },
+            { id: 'adm-7', type: 'amministratore', nome: 'Michela Russo', indirizzo: 'Corso Armando Diaz 6', comune: 'Agropoli', lat: 40.3479, lng: 14.9946, telefono: '', email: '', stato: 'Registrato potenziale', note: 'Palazzo: Via Carmine Rossi snc' },
+            { id: 'adm-8', type: 'amministratore', nome: 'Maurizio Napolitano', indirizzo: 'Via S. Marco 186', comune: 'Agropoli', lat: 40.3548, lng: 14.9998, telefono: '338 103 8023', email: '', stato: 'Registrato potenziale', note: 'Palazzo: Via Giovanni Amendola 34' }
+        ];
+
+        /* =========================================================
+           STATO APPLICATIVO E MAPPA ESRI (SENZA API KEY)
+        ========================================================= */
+        let items = [];
+        let markersMap = new Map();
+        let activeTypeFilter = 'tutti';
+        let activeAdminFilter = ''; // '' = tutti, '__ORPHAN__' = solo palazzi senza admin, altrimenti nome admin normalizzato
+        let hoveredOrSelectedAdminKey = '';
+        let pendingCoords = null;
+        let confirmCallback = null;
+
+        // Inizializzazione sicura della mappa Leaflet centrata su Agropoli
+        const mapContainer = document.getElementById('map');
+        if (!mapContainer) {
+            throw new Error('Contenitore #map non trovato nel DOM.');
+        }
+
+        const map = L.map('map', { zoomControl: true }).setView([40.3495, 14.9935], 15);
+
+        // Layer 1 (Predefinito): Esri World Street Map - Nessuna API key richiesta
+        const esriStreets = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 19
+        }).addTo(map);
+
+        // Layer 2: Esri World Imagery (Satellite)
+        const esriSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 19
+        });
+
+        L.control.layers({
+            'Strade (Esri)': esriStreets,
+            'Satellite (Esri)': esriSatellite
+        }, null, { position: 'topright' }).addTo(map);
+
+        const markersLayer = L.layerGroup().addTo(map);
+        const linksLayer = L.layerGroup().addTo(map);
+
+        /* =========================================================
+           MOTORE COLORI GRUPPO AMMINISTRATORE <-> PALAZZI
+        ========================================================= */
+        function normalizeAdminKey(name) {
+            return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        }
+
+        // Mappa personalizzazioni colore salvate dall'utente per chiave amministratore
+        function getAdminColorOverrides() {
+            const mapColors = {};
+            items.forEach(item => {
+                if (item.type === 'amministratore' && item.coloreGruppo) {
+                    mapColors[normalizeAdminKey(item.nome)] = item.coloreGruppo;
+                }
+            });
+            return mapColors;
+        }
+
+        // Restituisce l'elenco ordinato degli amministratori unici con colore assegnato
+        function getAdminGroupsMap() {
+            const overrides = getAdminColorOverrides();
+            const groups = new Map();
+
+            const registerAdmin = (rawName, explicitColor = '') => {
+                const key = normalizeAdminKey(rawName);
+                if (!key) return;
+                if (!groups.has(key)) {
+                    const paletteIndex = groups.size % ADMIN_PALETTE.length;
+                    groups.set(key, {
+                        key,
+                        name: String(rawName).trim(),
+                        color: explicitColor || overrides[key] || ADMIN_PALETTE[paletteIndex],
+                        admins: [],
+                        palazzi: []
+                    });
+                } else if (explicitColor) {
+                    groups.get(key).color = explicitColor;
+                }
+                return groups.get(key);
+            };
+
+            // Prima registra gli amministratori (in ordine stabile)
+            items
+                .filter(i => i.type === 'amministratore')
+                .forEach(adm => {
+                    const g = registerAdmin(adm.nome, adm.coloreGruppo || '');
+                    if (g) g.admins.push(adm);
+                });
+
+            // Poi associa i palazzi al rispettivo amministratore
+            items
+                .filter(i => i.type === 'palazzo')
+                .forEach(pal => {
+                    const key = normalizeAdminKey(pal.adminCollegato);
+                    if (!key) return;
+                    const g = registerAdmin(pal.adminCollegato);
+                    if (g) g.palazzi.push(pal);
+                });
+
+            return groups;
+        }
+
+        function getItemGroupInfo(item, groupsMap = null) {
+            const mapRef = groupsMap || getAdminGroupsMap();
+
+            if (item.type === 'amministratore') {
+                const key = normalizeAdminKey(item.nome);
+                const group = mapRef.get(key);
+                return {
+                    key,
+                    name: item.nome,
+                    color: (group && group.color) || item.coloreGruppo || ADMIN_PALETTE[0],
+                    isOrphan: false
+                };
+            }
+
+            // Palazzo
+            const key = normalizeAdminKey(item.adminCollegato);
+            if (!key) {
+                return {
+                    key: '__ORPHAN__',
+                    name: 'Senza amministratore',
+                    color: ORPHAN_COLOR,
+                    isOrphan: true
+                };
+            }
+            const group = mapRef.get(key);
+            return {
+                key,
+                name: item.adminCollegato.trim(),
+                color: (group && group.color) || ADMIN_PALETTE[0],
+                isOrphan: false
+            };
+        }
+
+        function populateAdminDatalist() {
+            const datalist = document.getElementById('adminSuggestions');
+            if (!datalist) return;
+            const groups = getAdminGroupsMap();
+            datalist.innerHTML = [...groups.values()]
+                .map(g => `<option value="${escapeHtml(g.name)}"></option>`)
+                .join('');
+        }
+
+        /* =========================================================
+           UTILITY
+        ========================================================= */
+        function getStatusMeta(stato) {
+            return STATI_CONFIG.find(s => s.value === stato) || { color: '#475569', badge: 'bg-slate-100 text-slate-700' };
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function formatTelHref(tel) {
+            return String(tel).replace(/[^\d+]/g, '');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+        }
+
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        }
+
+        function loadData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        items = parsed;
+                        return;
+                    }
+                }
+            } catch (e) {
+                console.error('Errore lettura localStorage:', e);
+            }
+            items = JSON.parse(JSON.stringify(EXCEL_DATA));
+            saveData();
+        }
+
+        /* =========================================================
+           RENDERING FILTRI, KPI, LISTA E MAPPA
+        ========================================================= */
+        function populateFilterOptions() {
+            const statoSelect = document.getElementById('filterStato');
+            const currentStato = statoSelect.value;
+            const statiList = STATI_CONFIG.map(s => s.value);
+            statoSelect.innerHTML = `<option value="">Tutti gli stati</option>` +
+                statiList.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+            if (statiList.includes(currentStato)) statoSelect.value = currentStato;
+
+            const comuneSelect = document.getElementById('filterComune');
+            const currentComune = comuneSelect.value;
+            const comuni = [...new Set(items.map(i => i.comune).filter(Boolean))].sort();
+            comuneSelect.innerHTML = `<option value="">Tutti i comuni</option>` +
+                comuni.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+            if (comuni.includes(currentComune)) comuneSelect.value = currentComune;
+        }
+
+        function getFilteredItems() {
+            const query = document.getElementById('searchInput').value.trim().toLowerCase();
+            const stato = document.getElementById('filterStato').value;
+            const comune = document.getElementById('filterComune').value;
+            const groupsMap = getAdminGroupsMap();
+
+            return items.filter(item => {
+                if (activeTypeFilter !== 'tutti' && item.type !== activeTypeFilter) return false;
+                if (stato && item.stato !== stato) return false;
+                if (comune && item.comune !== comune) return false;
+
+                if (activeAdminFilter) {
+                    const info = getItemGroupInfo(item, groupsMap);
+                    if (activeAdminFilter === '__ORPHAN__') {
+                        if (!(item.type === 'palazzo' && info.isOrphan)) return false;
+                    } else if (info.key !== activeAdminFilter) {
+                        return false;
+                    }
+                }
+
+                if (query) {
+                    const haystack = [
+                        item.nome, item.indirizzo, item.comune, item.telefono,
+                        item.email, item.adminCollegato, item.note, item.stato
+                    ].join(' ').toLowerCase();
+                    if (!haystack.includes(query)) return false;
+                }
+                return true;
+            });
+        }
+
+        function updateKPIs() {
+            document.getElementById('kpiPalazzi').textContent = items.filter(i => i.type === 'palazzo').length;
+            document.getElementById('kpiAdmin').textContent = items.filter(i => i.type === 'amministratore').length;
+            document.getElementById('kpiContatti').textContent = items.filter(i => i.telefono && i.telefono.trim() !== '').length;
+            document.getElementById('kpiPotenziali').textContent = items.filter(i => i.stato === 'Registrato potenziale').length;
+        }
+
+        function createMarkerIcon(item, groupColor, highlightState = 'normal') {
+            const iconSvg = item.type === 'palazzo' ? BUILDING_SVG : BRIEFCASE_SVG;
+            const stateClass = highlightState === 'dimmed'
+                ? 'pin-dimmed'
+                : (highlightState === 'highlighted' ? 'pin-highlighted' : '');
+
+            return L.divIcon({
+                className: `custom-div-icon ${stateClass}`,
+                html: `<div class="pin-wrapper" style="background-color:${groupColor}"><div class="pin-inner">${iconSvg}</div></div>`,
+                iconSize: [36, 36],
+                iconAnchor: [18, 36],
+                popupAnchor: [0, -34]
+            });
+        }
+
+        function buildPopupHtml(item, groupInfo) {
+            const statusOptions = STATI_CONFIG.map(s =>
+                `<option value="${escapeHtml(s.value)}" ${s.value === item.stato ? 'selected' : ''}>${escapeHtml(s.value)}</option>`
+            ).join('');
+
+            const typeLabel = item.type === 'palazzo' ? '🏢 Palazzo / Condominio' : '💼 Amministratore';
+            const hasPhone = item.telefono && item.telefono.trim() !== '';
+            const canFilterGroup = !groupInfo.isOrphan && groupInfo.key;
+
+            return `
+                <div class="text-slate-800">
+                    <div class="text-white px-3.5 py-2.5" style="background-color:${groupInfo.color}">
+                        <div class="text-[10px] uppercase tracking-wider opacity-90 font-semibold">${typeLabel}</div>
+                        <div class="text-sm font-bold leading-snug">${escapeHtml(item.nome)}</div>
+                    </div>
+                    <div class="p-3.5 space-y-2 text-xs">
+                        <div class="flex items-center gap-1.5 text-[11px] font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1">
+                            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${groupInfo.color}"></span>
+                            <span class="truncate">${groupInfo.isOrphan ? 'Senza amministratore (grigio)' : `Gruppo: ${escapeHtml(groupInfo.name)}`}</span>
+                        </div>
+                        <div class="text-slate-600"><strong>Indirizzo:</strong> ${escapeHtml(item.indirizzo)}, ${escapeHtml(item.comune)}</div>
+                        ${item.type === 'palazzo' && item.adminCollegato ? `<div><strong>Amministratore:</strong> ${escapeHtml(item.adminCollegato)}</div>` : ''}
+                        ${hasPhone ? `
+                            <div class="bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 font-semibold text-emerald-900">
+                                📞 Contatti: <a href="tel:${escapeHtml(formatTelHref(item.telefono))}" class="text-emerald-700 hover:underline">${escapeHtml(item.telefono)}</a>
+                            </div>
+                        ` : ''}
+                        ${item.email ? `<div><strong>Email/PEC:</strong> ${escapeHtml(item.email)}</div>` : ''}
+                        ${item.note ? `<div class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-700"><strong>Note:</strong> ${escapeHtml(item.note)}</div>` : ''}
+
+                        <div class="pt-1">
+                            <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Cambio stato rapido</label>
+                            <select onchange="quickChangeStatus('${item.id}', this.value)" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white font-medium">
+                                ${statusOptions}
+                            </select>
+                        </div>
+
+                        ${canFilterGroup ? `
+                            <button onclick="setAdminFocusFilter('${escapeHtml(groupInfo.key)}')" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-800 font-semibold transition">
+                                🎯 Solo questo amministratore
+                            </button>
+                        ` : ''}
+
+                        <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                            <button onclick="openEditModal('${item.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium transition">Modifica</button>
+                            <button onclick="deleteItemWithConfirm('${item.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 font-medium transition">Elimina</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Disegna linee tratteggiate dal/ai pin dell'amministratore attivo o in hover
+        function renderConnectionLines(groupsMap) {
+            linksLayer.clearLayers();
+            const focusKey = hoveredOrSelectedAdminKey || (activeAdminFilter && activeAdminFilter !== '__ORPHAN__' ? activeAdminFilter : '');
+            if (!focusKey) return;
+
+            const group = groupsMap.get(focusKey);
+            if (!group) return;
+
+            const validAdmins = group.admins.filter(a => typeof a.lat === 'number' && typeof a.lng === 'number');
+            const validPalazzi = group.palazzi.filter(p => typeof p.lat === 'number' && typeof p.lng === 'number');
+            if (validAdmins.length === 0 || validPalazzi.length === 0) return;
+
+            validAdmins.forEach(adm => {
+                validPalazzi.forEach(pal => {
+                    L.polyline(
+                        [[adm.lat, adm.lng], [pal.lat, pal.lng]],
+                        {
+                            color: group.color,
+                            weight: 3,
+                            opacity: 0.9,
+                            dashArray: '7, 7'
+                        }
+                    ).addTo(linksLayer);
+                });
+            });
+        }
+
+        function renderLegend(groupsMap) {
+            const container = document.getElementById('legendGroupsContainer');
+            const clearBtn = document.getElementById('clearLegendFilterBtn');
+            const orphansCountEl = document.getElementById('legendOrphansCount');
+
+            const orphanCount = items.filter(i => i.type === 'palazzo' && !normalizeAdminKey(i.adminCollegato)).length;
+            orphansCountEl.textContent = orphanCount;
+
+            const hasGroupFilter = Boolean(activeAdminFilter);
+            clearBtn.classList.toggle('hidden', !hasGroupFilter);
+
+            const groups = [...groupsMap.values()];
+            if (groups.length === 0) {
+                container.innerHTML = `<div class="text-[10px] text-slate-400">Nessun amministratore registrato.</div>`;
+            } else {
+                container.innerHTML = groups.map(g => {
+                    const isActive = activeAdminFilter === g.key;
+                    const totalLinked = g.admins.length + g.palazzi.length;
+                    return `
+                        <div
+                            onmouseenter="setHoverAdmin('${escapeHtml(g.key)}')"
+                            onmouseleave="setHoverAdmin('')"
+                            class="flex items-center justify-between gap-1.5 rounded-lg px-1.5 py-1 transition ${isActive ? 'bg-slate-900 text-white font-semibold' : 'hover:bg-slate-100'}"
+                        >
+                            <button onclick="toggleAdminFocusFilter('${escapeHtml(g.key)}')" class="flex items-center gap-1.5 min-w-0 text-left flex-1" title="Filtra solo questo amministratore">
+                                <span class="w-2.5 h-2.5 rounded-full shrink-0 border border-white/60 shadow-sm" style="background-color:${g.color}"></span>
+                                <span class="truncate">${escapeHtml(g.name)}</span>
+                            </button>
+                            <span class="text-[10px] font-mono shrink-0 ${isActive ? 'text-amber-300' : 'text-slate-400'}">${g.palazzi.length}P</span>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Banner filtro rapido nella sidebar
+            const banner = document.getElementById('adminFilterBanner');
+            if (activeAdminFilter) {
+                banner.classList.remove('hidden');
+                banner.classList.add('flex');
+                if (activeAdminFilter === '__ORPHAN__') {
+                    document.getElementById('adminFilterDot').style.backgroundColor = ORPHAN_COLOR;
+                    document.getElementById('adminFilterLabel').textContent = 'Palazzi senza amministratore';
+                } else {
+                    const g = groupsMap.get(activeAdminFilter);
+                    document.getElementById('adminFilterDot').style.backgroundColor = g ? g.color : '#7c3aed';
+                    document.getElementById('adminFilterLabel').textContent = g ? g.name : activeAdminFilter;
+                }
+            } else {
+                banner.classList.add('hidden');
+                banner.classList.remove('flex');
+            }
+        }
+
+        function setHoverAdmin(key) {
+            if (hoveredOrSelectedAdminKey === key) return;
+            hoveredOrSelectedAdminKey = key;
+            renderAll();
+        }
+
+        function setAdminFocusFilter(key) {
+            activeAdminFilter = key;
+            hoveredOrSelectedAdminKey = '';
+            renderAll();
+            showToast(key === '__ORPHAN__' ? 'Filtro: palazzi senza amministratore' : 'Filtro: solo questo amministratore');
+        }
+
+        function toggleAdminFocusFilter(key) {
+            activeAdminFilter = activeAdminFilter === key ? '' : key;
+            hoveredOrSelectedAdminKey = '';
+            renderAll();
+        }
+
+        function toggleOrphansFilter() {
+            activeAdminFilter = activeAdminFilter === '__ORPHAN__' ? '' : '__ORPHAN__';
+            hoveredOrSelectedAdminKey = '';
+            renderAll();
+        }
+
+        function clearAdminFocusFilter() {
+            activeAdminFilter = '';
+            hoveredOrSelectedAdminKey = '';
+            renderAll();
+        }
+
+        function renderAll() {
+            updateKPIs();
+            populateFilterOptions();
+            populateAdminDatalist();
+
+            const groupsMap = getAdminGroupsMap();
+            const filtered = getFilteredItems();
+
+            renderLegend(groupsMap);
+            renderConnectionLines(groupsMap);
+
+            document.getElementById('resultsCount').textContent = `${filtered.length} element${filtered.length === 1 ? 'o' : 'i'} visualizzat${filtered.length === 1 ? 'o' : 'i'}`;
+
+            const focusKey = hoveredOrSelectedAdminKey || (activeAdminFilter && activeAdminFilter !== '__ORPHAN__' ? activeAdminFilter : '');
+
+            // Render lista sidebar
+            const listEl = document.getElementById('itemsList');
+            if (filtered.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-8 text-xs text-slate-400">Nessun elemento corrisponde ai filtri selezionati.</div>`;
+            } else {
+                listEl.innerHTML = filtered.map(item => {
+                    const meta = getStatusMeta(item.stato);
+                    const groupInfo = getItemGroupInfo(item, groupsMap);
+                    const icon = item.type === 'palazzo' ? '🏢' : '💼';
+                    const hasPhone = item.telefono && item.telefono.trim() !== '';
+                    const isInFocus = focusKey && groupInfo.key === focusKey;
+                    return `
+                        <div
+                            onclick="focusItem('${item.id}')"
+                            onmouseenter="setHoverAdmin('${!groupInfo.isOrphan ? escapeHtml(groupInfo.key) : ''}')"
+                            onmouseleave="setHoverAdmin('')"
+                            class="p-3 rounded-xl border cursor-pointer transition bg-white shadow-sm ${isInFocus ? 'border-slate-900 ring-2 ring-slate-900/15' : 'border-slate-200 hover:border-blue-400 hover:bg-blue-50/40'}"
+                        >
+                            <div class="flex items-start justify-between gap-2">
+                                <div class="text-xs font-bold text-slate-900 leading-snug flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${groupInfo.color}"></span>
+                                    <span>${icon} ${escapeHtml(item.nome)}</span>
+                                </div>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full whitespace-nowrap shrink-0 ${meta.badge}">${escapeHtml(item.stato)}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-500 mt-1">${escapeHtml(item.indirizzo)} · ${escapeHtml(item.comune)}</div>
+                            ${item.type === 'palazzo' && item.adminCollegato ? `<div class="text-[11px] text-slate-600 mt-0.5">Amm.: ${escapeHtml(item.adminCollegato)}</div>` : ''}
+                            ${hasPhone ? `<div class="text-[11px] font-semibold text-emerald-700 mt-1">📞 Contatti: ${escapeHtml(item.telefono)}</div>` : ''}
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Render marker mappa
+            markersLayer.clearLayers();
+            markersMap.clear();
+            filtered.forEach(item => {
+                if (typeof item.lat !== 'number' || typeof item.lng !== 'number') return;
+                const groupInfo = getItemGroupInfo(item, groupsMap);
+
+                let highlightState = 'normal';
+                if (focusKey) {
+                    highlightState = groupInfo.key === focusKey ? 'highlighted' : 'dimmed';
+                }
+
+                const marker = L.marker([item.lat, item.lng], {
+                    icon: createMarkerIcon(item, groupInfo.color, highlightState),
+                    zIndexOffset: highlightState === 'highlighted' ? 600 : 0
+                })
+                    .bindPopup(buildPopupHtml(item, groupInfo), { maxWidth: 300 });
+
+                marker.on('mouseover', () => {
+                    if (!groupInfo.isOrphan) setHoverAdmin(groupInfo.key);
+                });
+                marker.on('mouseout', () => {
+                    setHoverAdmin('');
+                });
+                marker.on('click', () => {
+                    if (!groupInfo.isOrphan) {
+                        hoveredOrSelectedAdminKey = groupInfo.key;
+                        renderConnectionLines(groupsMap);
+                    }
+                });
+
+                marker.addTo(markersLayer);
+                markersMap.set(item.id, marker);
+            });
+        }
+
+        function focusItem(id) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+            map.flyTo([item.lat, item.lng], 17, { duration: 0.55 });
+            const marker = markersMap.get(id);
+            if (marker) {
+                setTimeout(() => marker.openPopup(), 350);
+            }
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+            }
+        }
+
+        /* =========================================================
+           AZIONI CRUD E STATO
+        ========================================================= */
+        function quickChangeStatus(id, newStatus) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+            item.stato = newStatus;
+            saveData();
+            renderAll();
+            const marker = markersMap.get(id);
+            if (marker) marker.openPopup();
+            showToast(`Stato aggiornato: ${newStatus}`);
+        }
+
+        function openModal(type, lat = null, lng = null) {
+            document.getElementById('itemForm').reset();
+            document.getElementById('itemId').value = '';
+            document.getElementById('itemType').value = type;
+            configureModalForType(type, false);
+
+            const center = map.getCenter();
+            document.getElementById('fieldLat').value = (lat !== null ? lat : center.lat).toFixed(6);
+            document.getElementById('fieldLng').value = (lng !== null ? lng : center.lng).toFixed(6);
+            document.getElementById('fieldComune').value = 'Agropoli';
+            document.getElementById('itemModal').classList.remove('hidden');
+        }
+
+        function openEditModal(id) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+            document.getElementById('itemId').value = item.id;
+            document.getElementById('itemType').value = item.type;
+            configureModalForType(item.type, true);
+
+            document.getElementById('fieldNome').value = item.nome || '';
+            document.getElementById('fieldIndirizzo').value = item.indirizzo || '';
+            document.getElementById('fieldComune').value = item.comune || 'Agropoli';
+            document.getElementById('fieldTelefono').value = item.telefono || '';
+            document.getElementById('fieldEmail').value = item.email || '';
+            document.getElementById('fieldAdminCollegato').value = item.adminCollegato || '';
+            document.getElementById('fieldStato').value = item.stato;
+            document.getElementById('fieldData').value = item.data || '';
+            document.getElementById('fieldLat').value = item.lat;
+            document.getElementById('fieldLng').value = item.lng;
+            document.getElementById('fieldNote').value = item.note || '';
+
+            document.getElementById('itemModal').classList.remove('hidden');
+        }
+
+        function configureModalForType(type, isEdit) {
+            const header = document.getElementById('modalHeader');
+            const title = document.getElementById('modalTitle');
+            const statoSelect = document.getElementById('fieldStato');
+            statoSelect.innerHTML = STATI_CONFIG.map(s => `<option value="${escapeHtml(s.value)}">${escapeHtml(s.value)}</option>`).join('');
+
+            const groupsMap = getAdminGroupsMap();
+
+            if (type === 'palazzo') {
+                header.className = 'px-5 py-4 bg-blue-600 text-white flex items-center justify-between';
+                title.textContent = isEdit ? 'Modifica Palazzo' : 'Nuovo Palazzo / Condominio';
+                document.getElementById('labelNome').textContent = 'Nome / Riferimento stabile *';
+                document.getElementById('palazzoFields').classList.remove('hidden');
+                document.getElementById('adminColorField').classList.add('hidden');
+            } else {
+                header.className = 'px-5 py-4 bg-purple-600 text-white flex items-center justify-between';
+                title.textContent = isEdit ? 'Modifica Amministratore' : 'Nuovo Amministratore';
+                document.getElementById('labelNome').textContent = 'Nome / Studio *';
+                document.getElementById('palazzoFields').classList.add('hidden');
+                document.getElementById('adminColorField').classList.remove('hidden');
+
+                const currentName = document.getElementById('fieldNome').value.trim();
+                const existingGroup = groupsMap.get(normalizeAdminKey(currentName));
+                document.getElementById('fieldColoreGruppo').value = existingGroup ? existingGroup.color : ADMIN_PALETTE[groupsMap.size % ADMIN_PALETTE.length];
+            }
+        }
+
+        function resetAdminCustomColor() {
+            const groupsMap = getAdminGroupsMap();
+            const currentName = document.getElementById('fieldNome').value.trim();
+            const keys = [...groupsMap.keys()];
+            const idx = Math.max(0, keys.indexOf(normalizeAdminKey(currentName)));
+            document.getElementById('fieldColoreGruppo').value = ADMIN_PALETTE[idx % ADMIN_PALETTE.length];
+        }
+
+        function closeModal() {
+            document.getElementById('itemModal').classList.add('hidden');
+        }
+
+        document.getElementById('itemForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('itemId').value;
+            const type = document.getElementById('itemType').value;
+
+            const record = {
+                id: id || ('id-' + Date.now() + '-' + Math.floor(Math.random() * 1000)),
+                type,
+                nome: document.getElementById('fieldNome').value.trim(),
+                indirizzo: document.getElementById('fieldIndirizzo').value.trim(),
+                comune: document.getElementById('fieldComune').value.trim(),
+                telefono: document.getElementById('fieldTelefono').value.trim(),
+                email: document.getElementById('fieldEmail').value.trim(),
+                adminCollegato: type === 'palazzo' ? document.getElementById('fieldAdminCollegato').value.trim() : '',
+                coloreGruppo: type === 'amministratore' ? document.getElementById('fieldColoreGruppo').value : '',
+                stato: document.getElementById('fieldStato').value,
+                data: document.getElementById('fieldData').value,
+                lat: parseFloat(document.getElementById('fieldLat').value),
+                lng: parseFloat(document.getElementById('fieldLng').value),
+                note: document.getElementById('fieldNote').value.trim()
+            };
+
+            if (id) {
+                const idx = items.findIndex(i => i.id === id);
+                if (idx !== -1) items[idx] = record;
+                showToast('Elemento aggiornato!');
+            } else {
+                items.unshift(record);
+                showToast('Nuovo elemento aggiunto sulla mappa!');
+            }
+
+            saveData();
+            closeModal();
+            renderAll();
+            focusItem(record.id);
+        });
+
+        function deleteItemWithConfirm(id) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+            openConfirm(
+                'Elimina elemento',
+                `Vuoi eliminare definitivamente "${item.nome}"?`,
+                () => {
+                    items = items.filter(i => i.id !== id);
+                    saveData();
+                    renderAll();
+                    showToast('Elemento eliminato');
+                }
+            );
+        }
+
+        /* =========================================================
+           BACKUP: ESPORTA / IMPORTA JSON, CSV E RIPRISTINO EXCEL
+        ========================================================= */
+        function exportJSON() {
+            const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `geocrm_agropoli_backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Backup JSON esportato');
+        }
+
+        function exportCSV() {
+            const headers = ['ID', 'Tipo', 'Nome', 'Indirizzo', 'Comune', 'Latitudine', 'Longitudine', 'Stato', 'AmministratoreCollegato', 'Contatti', 'EmailPEC', 'Data', 'Note'];
+            const rows = items.map(i => [
+                i.id, i.type, i.nome, i.indirizzo, i.comune, i.lat, i.lng,
+                i.stato, i.adminCollegato || '', i.telefono || '', i.email || '',
+                i.data || '', (i.note || '').replace(/\n/g, ' ')
+            ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(';'));
+
+            const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `geocrm_agropoli_${new Date().toISOString().slice(0, 10)}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('File CSV esportato');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!Array.isArray(imported)) throw new Error('Formato non valido');
+                    items = imported;
+                    saveData();
+                    renderAll();
+                    showToast(`Importati ${items.length} elementi`);
+                } catch (err) {
+                    showToast('Errore: il file JSON non è valido');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function restoreExcelDataWithConfirm() {
+            openConfirm(
+                'Ripristina dati Excel',
+                'Vuoi ricaricare i 18 palazzi e gli 8 amministratori con indirizzo dal file Scouting Commerciale.xlsx? Eventuali modifiche attuali verranno sovrascritte.',
+                () => {
+                    items = JSON.parse(JSON.stringify(EXCEL_DATA));
+                    saveData();
+                    resetFilters();
+                    map.setView([40.3495, 14.9935], 15);
+                    showToast('Dati Excel ripristinati (26 punti)');
+                }
+            );
+        }
+
+        function clearAllWithConfirm() {
+            openConfirm(
+                'Svuota tutto l’archivio',
+                'Questa operazione eliminerà tutti i punti salvati nel browser. Esporta prima un backup JSON se ti serve.',
+                () => {
+                    items = [];
+                    saveData();
+                    renderAll();
+                    showToast('Archivio svuotato');
+                }
+            );
+        }
+
+        /* =========================================================
+           CONFERME, CLICK MAPPA & EVENTI UI
+        ========================================================= */
+        function openConfirm(title, message, onConfirm) {
+            document.getElementById('confirmTitle').textContent = title;
+            document.getElementById('confirmMessage').textContent = message;
+            confirmCallback = onConfirm;
+            document.getElementById('confirmModal').classList.remove('hidden');
+        }
+
+        function closeConfirm() {
+            document.getElementById('confirmModal').classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirmActionBtn').addEventListener('click', () => {
+            if (confirmCallback) confirmCallback();
+            closeConfirm();
+        });
+
+        function closeMapClickMenu() {
+            document.getElementById('mapClickMenu').classList.add('hidden');
+            pendingCoords = null;
+        }
+
+        map.on('click', (e) => {
+            pendingCoords = e.latlng;
+            document.getElementById('mapClickCoords').textContent = `Lat: ${e.latlng.lat.toFixed(6)} | Lon: ${e.latlng.lng.toFixed(6)}`;
+            document.getElementById('mapClickMenu').classList.remove('hidden');
+        });
+
+        document.getElementById('btnAddPalazzoAtCoords').addEventListener('click', () => {
+            if (!pendingCoords) return;
+            const { lat, lng } = pendingCoords;
+            closeMapClickMenu();
+            openModal('palazzo', lat, lng);
+        });
+
+        document.getElementById('btnAddAdminAtCoords').addEventListener('click', () => {
+            if (!pendingCoords) return;
+            const { lat, lng } = pendingCoords;
+            closeMapClickMenu();
+            openModal('amministratore', lat, lng);
+        });
+
+        document.getElementById('searchInput').addEventListener('input', renderAll);
+        document.getElementById('filterStato').addEventListener('change', renderAll);
+        document.getElementById('filterComune').addEventListener('change', renderAll);
+
+        document.querySelectorAll('.filter-type-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeTypeFilter = btn.dataset.type;
+                document.querySelectorAll('.filter-type-btn').forEach(b => {
+                    b.className = 'filter-type-btn py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+                });
+                btn.className = 'filter-type-btn py-1.5 rounded-md bg-white text-slate-900 shadow-sm transition';
+                renderAll();
+            });
+        });
+
+        function resetFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('filterStato').value = '';
+            document.getElementById('filterComune').value = '';
+            activeTypeFilter = 'tutti';
+            activeAdminFilter = '';
+            hoveredOrSelectedAdminKey = '';
+            document.querySelectorAll('.filter-type-btn').forEach(b => {
+                b.className = b.dataset.type === 'tutti'
+                    ? 'filter-type-btn py-1.5 rounded-md bg-white text-slate-900 shadow-sm transition'
+                    : 'filter-type-btn py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+            });
+            renderAll();
+        }
+
+        document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+        });
+
+        // Avvio
+        window.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => map.invalidateSize(), 150);
+        });
+        loadData();
+        renderAll();
+    </script>
+</body>
+</html>
