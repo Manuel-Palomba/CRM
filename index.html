@@ -1673,59 +1673,67 @@
     </script>
 <script>
 (() => {
-  const ORPHAN_KEY = '__ORPHAN__';
-  const origRenderAll = window.renderAll;
-  if (typeof origRenderAll !== 'function') return;
+  const ORPHAN_BG = ['rgb(100, 116, 139)', '#64748b'];
+  let orphanHoverActive = false;
 
-  window.renderAll = function patchedRenderAll() {
-    origRenderAll.apply(this, arguments);
+  function isOrphanColor(el) {
+    if (!el) return false;
+    const bg = (el.style.backgroundColor || '').toLowerCase().trim();
+    return ORPHAN_BG.includes(bg);
+  }
 
-    const activeFocus =
-      window.hoveredOrSelectedAdminKey ||
-      window.activeAdminFilter ||
-      '';
+  function applyOrphanHighlight(active) {
+    orphanHoverActive = active;
 
-    if (activeFocus !== ORPHAN_KEY) return;
-
-    // Evidenzia i pin grigi sulla mappa e attenua gli altri
-    document.querySelectorAll('#map .custom-div-icon').forEach((el) => {
-      const wrapper = el.querySelector('.pin-wrapper');
-      const bg = wrapper ? (wrapper.style.backgroundColor || '').toLowerCase() : '';
-      const isOrphanPin =
-        bg === 'rgb(100, 116, 139)' || bg === '#64748b';
-      el.classList.remove('pin-dimmed', 'pin-highlighted');
-      el.classList.add(isOrphanPin ? 'pin-highlighted' : 'pin-dimmed');
+    document.querySelectorAll('#map .custom-div-icon').forEach((icon) => {
+      const wrapper = icon.querySelector('.pin-wrapper');
+      const isOrphan = isOrphanColor(wrapper);
+      icon.classList.remove('pin-dimmed', 'pin-highlighted');
+      if (!active) return;
+      icon.classList.add(isOrphan ? 'pin-highlighted' : 'pin-dimmed');
     });
 
-    // Evidenzia anche le card corrispondenti nella sidebar
-    const orphanRow = document.querySelector('#legendOrphansCount')?.closest('div');
-    if (orphanRow) {
-      orphanRow.classList.add('bg-slate-900', 'text-white', 'rounded-lg', 'px-1.5', 'py-1');
-    }
-  };
+    document.querySelectorAll('#itemsList > div').forEach((card) => {
+      const dot = card.querySelector('span[style*="background-color"]');
+      const isOrphan = isOrphanColor(dot);
+      card.classList.toggle('ring-2', active && isOrphan);
+      card.classList.toggle('ring-slate-900', active && isOrphan);
+      card.classList.toggle('opacity-40', active && !isOrphan);
+    });
+  }
 
-  // Collega l'hover delle card senza amministratore nella lista laterale
   document.addEventListener('mouseover', (e) => {
+    const markerIcon = e.target.closest('#map .custom-div-icon');
+    if (markerIcon && isOrphanColor(markerIcon.querySelector('.pin-wrapper'))) {
+      applyOrphanHighlight(true);
+      return;
+    }
+
     const card = e.target.closest('#itemsList > div');
-    if (!card) return;
-    const dot = card.querySelector('span[style*="background-color"]');
-    const bg = dot ? (dot.style.backgroundColor || '').toLowerCase() : '';
-    if (bg === 'rgb(100, 116, 139)' || bg === '#64748b') {
-      window.hoveredOrSelectedAdminKey = ORPHAN_KEY;
-      window.renderAll();
+    if (card && isOrphanColor(card.querySelector('span[style*="background-color"]'))) {
+      applyOrphanHighlight(true);
     }
   });
 
   document.addEventListener('mouseout', (e) => {
-    const card = e.target.closest('#itemsList > div');
-    if (!card) return;
-    const related = e.relatedTarget;
-    if (related && card.contains(related)) return;
-    if (window.hoveredOrSelectedAdminKey === ORPHAN_KEY) {
-      window.hoveredOrSelectedAdminKey = '';
-      window.renderAll();
+    if (!orphanHoverActive) return;
+    const fromMarker = e.target.closest('#map .custom-div-icon');
+    const fromCard = e.target.closest('#itemsList > div');
+    if (!fromMarker && !fromCard) return;
+
+    const toEl = e.relatedTarget;
+    if (toEl && ((fromMarker && fromMarker.contains(toEl)) || (fromCard && fromCard.contains(toEl)))) {
+      return;
     }
+    applyOrphanHighlight(false);
   });
+
+  // Riallinea dopo eventuali renderAll() (es. filtri o ricerca)
+  const observer = new MutationObserver(() => {
+    if (orphanHoverActive) applyOrphanHighlight(true);
+  });
+  const listEl = document.getElementById('itemsList');
+  if (listEl) observer.observe(listEl, { childList: true });
 })();
 </script>
 </body>
