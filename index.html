@@ -1736,5 +1736,209 @@
   if (listEl) observer.observe(listEl, { childList: true });
 })();
 </script>
+<!-- Patch Inserimento Lampo: GPS nel form + Duplica con stesso admin + Avviso duplicati -->
+<script>
+(() => {
+  const form = document.getElementById('itemForm');
+  const modal = document.getElementById('itemModal');
+  if (!form || !modal) return;
+
+  const nomeInput = document.getElementById('fieldNome');
+  const indInput = document.getElementById('fieldIndirizzo');
+  const comuneInput = document.getElementById('fieldComune');
+  const adminInput = document.getElementById('fieldAdminCollegato');
+  const latInput = document.getElementById('fieldLat');
+  const lngInput = document.getElementById('fieldLng');
+  const typeInput = document.getElementById('itemType');
+  const submitRow = form.querySelector('button[type="submit"]')?.parentElement;
+
+  // 1. Barra strumenti GPS + Avviso duplicati dentro il form
+  const quickBar = document.createElement('div');
+  quickBar.className = 'flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2';
+  quickBar.innerHTML = `
+    <div class="flex items-center gap-2">
+      <button type="button" id="btnFormGpsFill" class="px-2.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition">
+        📍 Usa GPS qui
+      </button>
+      <span id="formGpsStatus" class="text-[11px] text-slate-500">Coord. manuali o mappa</span>
+    </div>
+    <label class="flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
+      <input type="checkbox" id="chkReverseGeocode" checked class="rounded border-slate-300">
+      <span>Compila via</span>
+    </label>
+  `;
+
+  const dupBox = document.createElement('div');
+  dupBox.id = 'duplicateWarningBox';
+  dupBox.className = 'hidden text-xs bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-3 py-2 space-y-1';
+
+  if (latInput?.parentElement?.parentElement) {
+    latInput.parentElement.parentElement.before(quickBar);
+  }
+  if (submitRow) {
+    submitRow.before(dupBox);
+  }
+
+  // 2. Pulsante "Duplica con stesso admin" nel footer del modale
+  let duplicateBtn = null;
+  if (submitRow) {
+    duplicateBtn = document.createElement('button');
+    duplicateBtn.type = 'button';
+    duplicateBtn.id = 'btnDuplicateSameAdmin';
+    duplicateBtn.className = 'hidden mr-auto px-3 py-2 text-xs font-semibold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 rounded-lg transition';
+    duplicateBtn.textContent = '➕ Nuovo palazzo stesso admin';
+    submitRow.prepend(duplicateBtn);
+  }
+
+  function haversineMeters(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const toRad = d => (d * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a = Math.sin(dLat / 2) ** 2 +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+    return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function norm(s) {
+    return String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  function checkDuplicates() {
+    if (!Array.isArray(window.items) && typeof items === 'undefined') return;
+    const list = Array.isArray(window.items) ? window.items : items;
+    const currentId = document.getElementById('itemId')?.value || '';
+    const nNome = norm(nomeInput?.value);
+    const nInd = norm(indInput?.value);
+    const lat = parseFloat(latInput?.value);
+    const lng = parseFloat(lngInput?.value);
+
+    const matches = [];
+    for (const it of list) {
+      if (!it || it.id === currentId) continue;
+      let reason = '';
+      if (nInd && norm(it.indirizzo) === nInd) {
+        reason = 'stesso indirizzo';
+      } else if (nNome && norm(it.nome) === nNome) {
+        reason = 'stesso nome';
+      } else if (!Number.isNaN(lat) && !Number.isNaN(lng) && typeof it.lat === 'number' && typeof it.lng === 'number') {
+        const dist = haversineMeters(lat, lng, it.lat, it.lng);
+        if (dist <= 25) reason = `a ${Math.round(dist)} m`;
+      }
+      if (reason) matches.push({ it, reason });
+    }
+
+    if (matches.length === 0) {
+      dupBox.classList.add('hidden');
+      dupBox.innerHTML = '';
+      return;
+    }
+
+    const top = matches.slice(0, 3).map(m =>
+      `<li>• <strong>${m.it.nome || 'Senza nome'}</strong> (${m.it.indirizzo || ''}) — <em>${m.reason}</em></li>`
+    ).join('');
+
+    dupBox.innerHTML = `
+      <div class="font-semibold">⚠️ Possibile duplicato rilevato (${matches.length}):</div>
+      <ul class="space-y-0.5 text-[11px]">${top}</ul>
+    `;
+    dupBox.classList.remove('hidden');
+  }
+
+  ['input', 'change'].forEach(evt => {
+    nomeInput?.addEventListener(evt, checkDuplicates);
+    indInput?.addEventListener(evt, checkDuplicates);
+    latInput?.addEventListener(evt, checkDuplicates);
+    lngInput?.addEventListener(evt, checkDuplicates);
+  });
+
+  // GPS dentro il form + reverse geocoding leggero
+  document.getElementById('btnFormGpsFill')?.addEventListener('click', () => {
+    const statusEl = document.getElementById('formGpsStatus');
+    if (!navigator.geolocation) {
+      if (statusEl) statusEl.textContent = 'GPS non supportato';
+      return;
+    }
+    if (statusEl) statusEl.textContent = 'Lettura GPS...';
+
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const { latitude, longitude } = pos.coords;
+      if (latInput) latInput.value = latitude.toFixed(6);
+      if (lngInput) lngInput.value = longitude.toFixed(6);
+      if (statusEl) statusEl.textContent = 'Coordinate inserite';
+      checkDuplicates();
+
+      if (!document.getElementById('chkReverseGeocode')?.checked) return;
+      try {
+        const res = await fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`,
+          { headers: { 'Accept-Language': 'it' } }
+        );
+        if (!res.ok) return;
+        const data = await res.json();
+        const addr = data?.address || {};
+        const road = addr.road || addr.pedestrian || addr.residential || '';
+        const house = addr.house_number ? ` ${addr.house_number}` : '';
+        const city = addr.city || addr.town || addr.village || addr.municipality || '';
+
+        if (road && indInput && !indInput.value.trim()) {
+          indInput.value = (road + house).trim();
+        }
+        if (city && comuneInput) {
+          comuneInput.value = city;
+        }
+        checkDuplicates();
+      } catch (_) {
+        // Silenzioso: le coordinate GPS restano comunque compilate
+      }
+    }, () => {
+      if (statusEl) statusEl.textContent = 'GPS non disponibile';
+    }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+  });
+
+  // Aggiorna visibilità del tasto "Duplica con stesso admin" quando si apre il modale
+  const syncDuplicateBtn = () => {
+    const id = document.getElementById('itemId')?.value || '';
+    const type = typeInput?.value || '';
+    const hasAdmin = type === 'amministratore' || Boolean(adminInput?.value.trim());
+    if (!duplicateBtn) return;
+    duplicateBtn.classList.toggle('hidden', !(id && hasAdmin));
+  };
+
+  duplicateBtn?.addEventListener('click', () => {
+    const currentId = document.getElementById('itemId')?.value || '';
+    const list = Array.isArray(window.items) ? window.items : (typeof items !== 'undefined' ? items : []);
+    const src = list.find(i => i.id === currentId);
+    if (!src) return;
+
+    const adminName = src.type === 'amministratore' ? src.nome : (src.adminCollegato || '');
+    const comuneVal = src.comune || comuneInput?.value || 'Agropoli';
+    const latVal = typeof src.lat === 'number' ? src.lat : parseFloat(latInput?.value || '0');
+    const lngVal = typeof src.lng === 'number' ? src.lng : parseFloat(lngInput?.value || '0');
+
+    if (typeof window.openModal === 'function') {
+      window.openModal('palazzo', latVal, lngVal);
+    }
+    document.getElementById('itemId').value = '';
+    if (adminInput) adminInput.value = adminName;
+    if (comuneInput) comuneInput.value = comuneVal;
+    if (nomeInput) {
+      nomeInput.value = '';
+      nomeInput.focus();
+    }
+    if (indInput) indInput.value = '';
+    syncDuplicateBtn();
+    checkDuplicates();
+  });
+
+  const modalObs = new MutationObserver(() => {
+    if (!modal.classList.contains('hidden')) {
+      syncDuplicateBtn();
+      checkDuplicates();
+    }
+  });
+  modalObs.observe(modal, { attributes: true, attributeFilter: ['class'] });
+})();
+</script>
 </body>
 </html>
