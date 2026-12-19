@@ -34,7 +34,6 @@
             overflow: hidden;
             font-family: 'Inter', sans-serif;
         }
-        /* Scrollbar pulita per sidebar */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -49,7 +48,6 @@
         ::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
-        /* Marker Leaflet personalizzati */
         .custom-div-icon {
             background: transparent;
             border: none;
@@ -76,7 +74,6 @@
             justify-content: center;
             color: #ffffff;
         }
-        /* Evidenziazione gruppo attivo / attenuazione altri pin */
         .pin-dimmed .pin-wrapper {
             opacity: 0.28;
             filter: grayscale(0.45);
@@ -87,7 +84,6 @@
             box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.25), 0 8px 18px rgba(15, 23, 42, 0.45);
             z-index: 999;
         }
-        /* Popup Leaflet pulito */
         .leaflet-popup-content-wrapper {
             border-radius: 14px;
             box-shadow: 0 12px 28px -6px rgba(15, 23, 42, 0.28);
@@ -99,7 +95,6 @@
             min-width: 265px;
             max-width: 300px;
         }
-        /* Controllo livelli Esri pulito */
         .leaflet-control-layers {
             border-radius: 10px !important;
             border: 1px solid #e2e8f0 !important;
@@ -144,10 +139,9 @@
         </div>
     </div>
 
-    <!-- Header superiore (con margini sicuri per evitare tagli a destra) -->
+    <!-- Header superiore -->
     <header class="w-full max-w-[100vw] bg-slate-900 text-white px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2 shadow-md z-30 shrink-0 overflow-hidden">
         <div class="flex items-center gap-2.5 min-w-0">
-            <!-- Pulsante toggle sidebar mobile -->
             <button id="toggleSidebarBtn" class="lg:hidden p-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition shrink-0" aria-label="Apri o chiudi pannello">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/>
@@ -168,7 +162,6 @@
             </div>
         </div>
 
-        <!-- Azioni rapide header -->
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0 pr-0.5">
             <button onclick="openModal('palazzo')" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-xs sm:text-sm font-medium flex items-center gap-1 shadow transition whitespace-nowrap">
                 <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
@@ -217,7 +210,7 @@
                     <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z"/>
                     </svg>
-                    <input id="searchInput" type="text" placeholder="Cerca via, nome, telefono, note..." class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
+                    <input id="searchInput" type="text" placeholder="Cerca via, nome, telefono, note, visite..." class="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white transition">
                 </div>
 
                 <!-- Segmented control Tipo -->
@@ -225,6 +218,15 @@
                     <button data-type="tutti" class="filter-type-btn py-1.5 rounded-md bg-white text-slate-900 shadow-sm transition">Tutti</button>
                     <button data-type="palazzo" class="filter-type-btn py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">🏢 Palazzi</button>
                     <button data-type="amministratore" class="filter-type-btn py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition">💼 Admin</button>
+                </div>
+
+                <!-- Filtri rapidi per stato (macro-categorie) -->
+                <div class="flex flex-wrap gap-1">
+                    <button type="button" data-status-group="" class="status-pill-btn px-2 py-1 rounded-full text-[10px] font-semibold bg-slate-900 text-white transition">Tutti stati</button>
+                    <button type="button" data-status-group="da_visitare" class="status-pill-btn px-2 py-1 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 hover:bg-blue-100 hover:text-blue-800 transition">Da visitare</button>
+                    <button type="button" data-status-group="in_corso" class="status-pill-btn px-2 py-1 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 hover:bg-amber-100 hover:text-amber-800 transition">In corso</button>
+                    <button type="button" data-status-group="chiuso" class="status-pill-btn px-2 py-1 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 hover:bg-emerald-100 hover:text-emerald-800 transition">Potenziali</button>
+                    <button type="button" data-status-group="non_interessato" class="status-pill-btn px-2 py-1 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 hover:bg-rose-100 hover:text-rose-800 transition">Non trovati</button>
                 </div>
 
                 <!-- Select Stato & Comune -->
@@ -253,9 +255,7 @@
             </div>
 
             <!-- Lista risultati filtrati -->
-            <div id="itemsList" class="flex-1 overflow-y-auto p-3 space-y-2">
-                <!-- Popolato dinamicamente -->
-            </div>
+            <div id="itemsList" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
 
             <!-- Footer Backup / Esportazione -->
             <div class="p-3 border-t border-slate-200 bg-slate-50 shrink-0 space-y-2">
@@ -281,6 +281,12 @@
         <!-- Contenitore Mappa -->
         <main class="flex-1 relative min-w-0 h-full overflow-hidden">
             <div id="map" class="w-full h-full z-10"></div>
+
+            <!-- Pulsante GPS (in basso a sinistra per non coprire la legenda) -->
+            <button id="btn-gps" type="button" onclick="centraMappaGPS()"
+              style="position:absolute;left:16px;bottom:28px;z-index:450;padding:10px 14px;border-radius:10px;border:none;background:#0f4c81;color:#fff;font-weight:600;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;">
+              La mia posizione
+            </button>
 
             <!-- Legenda dinamica gruppi amministratore + palazzi senza admin -->
             <div class="hidden sm:block absolute bottom-7 right-4 z-[400] bg-white/95 backdrop-blur rounded-xl shadow-lg border border-slate-200 p-3 text-[11px] w-[245px] max-h-[62vh] flex flex-col">
@@ -322,6 +328,51 @@
                     <span>💼 Nuovo Amministratore</span>
                 </button>
                 <button onclick="closeMapClickMenu()" class="w-full py-2 text-xs font-medium text-slate-500 hover:text-slate-800">Annulla</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Note Rapide & Storico Visite -->
+    <div id="notesModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg border border-slate-200 overflow-hidden my-auto">
+            <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
+                <div>
+                    <h2 id="notesModalTitle" class="text-base font-bold">Note rapide & Storico visite</h2>
+                    <p id="notesModalSubtitle" class="text-xs text-slate-300 truncate"></p>
+                </div>
+                <button onclick="closeNotesModal()" class="p-1 rounded-lg hover:bg-white/20 transition" aria-label="Chiudi">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+
+            <div class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
+                <input type="hidden" id="notesItemId">
+
+                <div>
+                    <label for="quickNoteTextarea" class="block text-xs font-semibold text-slate-700 mb-1">Nota rapida</label>
+                    <textarea id="quickNoteTextarea" rows="3" placeholder="Es. Portineria informata, richiamare lunedì mattina..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                    <div class="flex justify-end mt-2">
+                        <button type="button" onclick="saveQuickNote()" class="px-4 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+                            Salva nota rapida
+                        </button>
+                    </div>
+                </div>
+
+                <div class="border-t border-slate-200 pt-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700">Storico visite</h3>
+                        <span id="visitsCountBadge" class="text-[11px] font-mono text-slate-500">0 visite</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input id="newVisitText" type="text" placeholder="Es. Citofonato / Lasciato biglietto" class="sm:col-span-2 px-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button type="button" onclick="addVisitEntry()" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
+                            + Registra visita
+                        </button>
+                    </div>
+
+                    <div id="visitsHistoryList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
+                </div>
             </div>
         </div>
     </div>
@@ -414,7 +465,7 @@
                 </div>
 
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Note</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Note rapide</label>
                     <textarea id="fieldNote" rows="2" placeholder="Aggiungi dettagli utili..." class="w-full px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
                 </div>
 
@@ -540,9 +591,6 @@
     </script>
 
     <script>
-        /* =========================================================
-           CONFIGURAZIONE STATI, COLORI E ICONE SVG
-        ========================================================= */
         const STORAGE_KEY = 'geocrm_condomini_agropoli_v3';
         const ORPHAN_COLOR = '#64748b';
 
@@ -552,54 +600,57 @@
         ];
 
         const STATI_CONFIG = [
-            { value: 'Da bussare', color: '#2563eb', badge: 'bg-blue-100 text-blue-800' },
-            { value: 'Nuovo contatto', color: '#9333ea', badge: 'bg-purple-100 text-purple-800' },
-            { value: 'Registrato potenziale', color: '#059669', badge: 'bg-emerald-100 text-emerald-800' },
-            { value: 'Contatto non trovato', color: '#e11d48', badge: 'bg-rose-100 text-rose-800' },
-            { value: 'In trattativa / Appunt.', color: '#f59e0b', badge: 'bg-amber-100 text-amber-800' }
+            { value: 'Da bussare', group: 'da_visitare', color: '#2563eb', badge: 'bg-blue-100 text-blue-800' },
+            { value: 'Nuovo contatto', group: 'in_corso', color: '#9333ea', badge: 'bg-purple-100 text-purple-800' },
+            { value: 'Registrato potenziale', group: 'chiuso', color: '#059669', badge: 'bg-emerald-100 text-emerald-800' },
+            { value: 'Contatto non trovato', group: 'non_interessato', color: '#e11d48', badge: 'bg-rose-100 text-rose-800' },
+            { value: 'In trattativa / Appunt.', group: 'in_corso', color: '#f59e0b', badge: 'bg-amber-100 text-amber-800' }
         ];
 
         const BUILDING_SVG = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M5 21V7l7-4 7 4v14M9 9h.01M15 9h.01M9 13h.01M15 13h.01M10 21v-4h4v4"/></svg>`;
         const BRIEFCASE_SVG = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>`;
 
         const EXCEL_DATA = [
-            { id: 'pal-1', type: 'palazzo', nome: 'Palazzo Via San Pio X', indirizzo: 'Via San Pio X', comune: 'Agropoli', lat: 40.3516, lng: 14.9918, adminCollegato: 'Scotti Maurizio', telefono: '0974827201', email: '', stato: 'Nuovo contatto', note: '' },
-            { id: 'pal-2', type: 'palazzo', nome: 'Palazzo Via Granatelle 6', indirizzo: 'Via Granatelle 6', comune: 'Agropoli', lat: 40.3489, lng: 14.9953, adminCollegato: '', telefono: '', email: '', stato: 'Da bussare', note: '' },
-            { id: 'pal-3', type: 'palazzo', nome: 'Palazzo Via Giosuè Carducci 24', indirizzo: 'Via Giosuè Carducci 24', comune: 'Agropoli', lat: 40.3474, lng: 14.9906, adminCollegato: 'Lucia Serrapede', telefono: '', email: '', stato: 'Nuovo contatto', note: '' },
-            { id: 'pal-4', type: 'palazzo', nome: 'Palazzo Viale Europa 3', indirizzo: 'Viale Europa 3', comune: 'Agropoli', lat: 40.3502, lng: 14.9964, adminCollegato: '', telefono: '', email: '', stato: 'Da bussare', note: '' },
-            { id: 'pal-5', type: 'palazzo', nome: 'Palazzo Via Flavio Gioia 15', indirizzo: 'Via Flavio Gioia 15', comune: 'Agropoli', lat: 40.3477, lng: 14.9924, adminCollegato: '', telefono: '', email: '', stato: 'Da bussare', note: '' },
-            { id: 'pal-6', type: 'palazzo', nome: 'Palazzo Via Flavio Gioia 69', indirizzo: 'Via Flavio Gioia 69', comune: 'Agropoli', lat: 40.3469, lng: 14.9937, adminCollegato: '', telefono: '', email: '', stato: 'Da bussare', note: '' },
-            { id: 'pal-7', type: 'palazzo', nome: 'Palazzo Via Flavio Gioia', indirizzo: 'Via Flavio Gioia', comune: 'Agropoli', lat: 40.3472, lng: 14.9931, adminCollegato: 'Di Cunto Massimo', telefono: '3478146168', email: '', stato: 'Nuovo contatto', note: 'Non risponde più agli inquilini' },
-            { id: 'pal-8', type: 'palazzo', nome: 'Palazzo Via San Francesco 2', indirizzo: 'Via San Francesco 2', comune: 'Agropoli', lat: 40.3484, lng: 14.9882, adminCollegato: 'Francesco Cianfrone', telefono: '3332127145', email: '', stato: 'Nuovo contatto', note: 'Proprietario' },
-            { id: 'pal-9', type: 'palazzo', nome: 'Palazzo Viale Europa 15', indirizzo: 'Viale Europa 15', comune: 'Agropoli', lat: 40.3508, lng: 14.9973, adminCollegato: 'Avv. Maria Grazia Malandrino', telefono: '0974821375', email: '', stato: 'Nuovo contatto', note: '' },
-            { id: 'pal-10', type: 'palazzo', nome: 'Palazzo Via San Francesco 36', indirizzo: 'Via San Francesco 36', comune: 'Agropoli', lat: 40.3481, lng: 14.9866, adminCollegato: 'Donato Antelmi', telefono: '0974 822903', email: '', stato: 'Nuovo contatto', note: '' },
-            { id: 'pal-11', type: 'palazzo', nome: 'Palazzo Viale Europa 31', indirizzo: 'Viale Europa 31', comune: 'Agropoli', lat: 40.3514, lng: 14.9984, adminCollegato: 'Marco Cocozza', telefono: '', email: '', stato: 'Nuovo contatto', note: '' },
-            { id: 'pal-12', type: 'palazzo', nome: 'Palazzo Via Piave 52', indirizzo: 'Via Piave 52', comune: 'Agropoli', lat: 40.3497, lng: 14.9935, adminCollegato: 'Comunale Crisci', telefono: '', email: '', stato: 'Nuovo contatto', note: '' },
-            { id: 'pal-13', type: 'palazzo', nome: 'Palazzo Via Piave 23', indirizzo: 'Via Piave 23', comune: 'Agropoli', lat: 40.3492, lng: 14.9916, adminCollegato: 'Pietro Paolino', telefono: '3452425656', email: '', stato: 'Registrato potenziale', note: '' },
-            { id: 'pal-14', type: 'palazzo', nome: 'Palazzo Via Carmine Rossi snc', indirizzo: 'Via Carmine Rossi snc', comune: 'Agropoli', lat: 40.3522, lng: 14.9949, adminCollegato: 'Michela Russo', telefono: '', email: '', stato: 'Registrato potenziale', note: '' },
-            { id: 'pal-15', type: 'palazzo', nome: 'Palazzo Via Giovanni Amendola 34', indirizzo: 'Via Giovanni Amendola 34', comune: 'Agropoli', lat: 40.3466, lng: 14.9901, adminCollegato: 'Maurizio Napolitano', telefono: '338 103 8023', email: '', stato: 'Registrato potenziale', note: '' },
-            { id: 'pal-16', type: 'palazzo', nome: 'Palazzo Via Quinto Sella 5', indirizzo: 'Via Quinto Sella 5', comune: 'Agropoli', lat: 40.3487, lng: 14.9989, adminCollegato: 'Cariello', telefono: '', email: '', stato: 'Contatto non trovato', note: 'Trovato in portineria, non presente su Albert, lasciato bigliettino' },
-            { id: 'pal-17', type: 'palazzo', nome: 'Palazzo Via Piave 43', indirizzo: 'Via Piave 43', comune: 'Agropoli', lat: 40.3495, lng: 14.9928, adminCollegato: '', telefono: '', email: '', stato: 'Contatto non trovato', note: '' },
-            { id: 'pal-18', type: 'palazzo', nome: 'Palazzo Via Filippo Patella 76', indirizzo: 'Via Filippo Patella 76', comune: 'Agropoli', lat: 40.3506, lng: 14.9903, adminCollegato: '', telefono: '', email: '', stato: 'Contatto non trovato', note: '' },
-            { id: 'adm-1', type: 'amministratore', nome: 'Scotti Maurizio', indirizzo: 'Via Granatelle 14', comune: 'Agropoli', lat: 40.3491, lng: 14.9960, telefono: '0974827201', email: '', stato: 'Nuovo contatto', note: 'Palazzo: Via San Pio X' },
-            { id: 'adm-2', type: 'amministratore', nome: 'Lucia Serrapede', indirizzo: 'Via Flavio Gioia', comune: 'Agropoli', lat: 40.3475, lng: 14.9929, telefono: '', email: '', stato: 'Nuovo contatto', note: 'Palazzo: Via Giosuè Carducci 24' },
-            { id: 'adm-3', type: 'amministratore', nome: 'Francesco Cianfrone', indirizzo: 'Via San Francesco 2B', comune: 'Agropoli', lat: 40.3485, lng: 14.9879, telefono: '3332127145', email: '', stato: 'Nuovo contatto', note: 'Proprietario - Palazzo: Via San Francesco 2' },
-            { id: 'adm-4', type: 'amministratore', nome: 'Avv. Maria Grazia Malandrino', indirizzo: 'Via Piave 52', comune: 'Agropoli', lat: 40.3499, lng: 14.9938, telefono: '0974821375', email: '', stato: 'Nuovo contatto', note: 'Palazzo: Viale Europa 15' },
-            { id: 'adm-5', type: 'amministratore', nome: 'Donato Antelmi', indirizzo: 'Via San Francesco 17', comune: 'Agropoli', lat: 40.3483, lng: 14.9872, telefono: '0974 822903', email: '', stato: 'Nuovo contatto', note: 'Palazzo: Via San Francesco 36' },
-            { id: 'adm-6', type: 'amministratore', nome: 'Pietro Paolino', indirizzo: 'Via Piave 23/B', comune: 'Agropoli', lat: 40.3493, lng: 14.9919, telefono: '3452425656', email: '', stato: 'Registrato potenziale', note: 'Palazzo: Via Piave 23' },
-            { id: 'adm-7', type: 'amministratore', nome: 'Michela Russo', indirizzo: 'Corso Armando Diaz 6', comune: 'Agropoli', lat: 40.3479, lng: 14.9946, telefono: '', email: '', stato: 'Registrato potenziale', note: 'Palazzo: Via Carmine Rossi snc' },
-            { id: 'adm-8', type: 'amministratore', nome: 'Maurizio Napolitano', indirizzo: 'Via S. Marco 186', comune: 'Agropoli', lat: 40.3548, lng: 14.9998, telefono: '338 103 8023', email: '', stato: 'Registrato potenziale', note: 'Palazzo: Via Giovanni Amendola 34' }
+            { id: 'pal-1', type: 'palazzo', nome: 'Palazzo Via San Pio X', indirizzo: 'Via San Pio X', comune: 'Agropoli', lat: 40.3516, lng: 14.9918, adminCollegato: 'Scotti Maurizio', telefono: '0974827201', email: '', stato: 'Nuovo contatto', note: '', visite: [] },
+            { id: 'pal-2', type: 'palazzo', nome: 'Palazzo Via Granatelle 6', indirizzo: 'Via Granatelle 6', comune: 'Agropoli', lat: 40.3489, lng: 14.9953, adminCollegato: '', telefono: '', email: '', stato: 'Da bussare', note: '', visite: [] },
+            { id: 'pal-3', type: 'palazzo', nome: 'Palazzo Via Giosuè Carducci 24', indirizzo: 'Via Giosuè Carducci 24', comune: 'Agropoli', lat: 40.3474, lng: 14.9906, adminCollegato: 'Lucia Serrapede', telefono: '', email: '', stato: 'Nuovo contatto', note: '', visite: [] },
+            { id: 'pal-4', type: 'palazzo', nome: 'Palazzo Viale Europa 3', indirizzo: 'Viale Europa 3', comune: 'Agropoli', lat: 40.3502, lng: 14.9964, adminCollegato: '', telefono: '', email: '', stato: 'Da bussare', note: '', visite: [] },
+            { id: 'pal-5', type: 'palazzo', nome: 'Palazzo Via Flavio Gioia 15', indirizzo: 'Via Flavio Gioia 15', comune: 'Agropoli', lat: 40.3477, lng: 14.9924, adminCollegato: '', telefono: '', email: '', stato: 'Da bussare', note: '', visite: [] },
+            { id: 'pal-6', type: 'palazzo', nome: 'Palazzo Via Flavio Gioia 69', indirizzo: 'Via Flavio Gioia 69', comune: 'Agropoli', lat: 40.3469, lng: 14.9937, adminCollegato: '', telefono: '', email: '', stato: 'Da bussare', note: '', visite: [] },
+            { id: 'pal-7', type: 'palazzo', nome: 'Palazzo Via Flavio Gioia', indirizzo: 'Via Flavio Gioia', comune: 'Agropoli', lat: 40.3472, lng: 14.9931, adminCollegato: 'Di Cunto Massimo', telefono: '3478146168', email: '', stato: 'Nuovo contatto', note: 'Non risponde più agli inquilini', visite: [] },
+            { id: 'pal-8', type: 'palazzo', nome: 'Palazzo Via San Francesco 2', indirizzo: 'Via San Francesco 2', comune: 'Agropoli', lat: 40.3484, lng: 14.9882, adminCollegato: 'Francesco Cianfrone', telefono: '3332127145', email: '', stato: 'Nuovo contatto', note: 'Proprietario', visite: [] },
+            { id: 'pal-9', type: 'palazzo', nome: 'Palazzo Viale Europa 15', indirizzo: 'Viale Europa 15', comune: 'Agropoli', lat: 40.3508, lng: 14.9973, adminCollegato: 'Avv. Maria Grazia Malandrino', telefono: '0974821375', email: '', stato: 'Nuovo contatto', note: '', visite: [] },
+            { id: 'pal-10', type: 'palazzo', nome: 'Palazzo Via San Francesco 36', indirizzo: 'Via San Francesco 36', comune: 'Agropoli', lat: 40.3481, lng: 14.9866, adminCollegato: 'Donato Antelmi', telefono: '0974 822903', email: '', stato: 'Nuovo contatto', note: '', visite: [] },
+            { id: 'pal-11', type: 'palazzo', nome: 'Palazzo Viale Europa 31', indirizzo: 'Viale Europa 31', comune: 'Agropoli', lat: 40.3514, lng: 14.9984, adminCollegato: 'Marco Cocozza', telefono: '', email: '', stato: 'Nuovo contatto', note: '', visite: [] },
+            { id: 'pal-12', type: 'palazzo', nome: 'Palazzo Via Piave 52', indirizzo: 'Via Piave 52', comune: 'Agropoli', lat: 40.3497, lng: 14.9935, adminCollegato: 'Comunale Crisci', telefono: '', email: '', stato: 'Nuovo contatto', note: '', visite: [] },
+            { id: 'pal-13', type: 'palazzo', nome: 'Palazzo Via Piave 23', indirizzo: 'Via Piave 23', comune: 'Agropoli', lat: 40.3492, lng: 14.9916, adminCollegato: 'Pietro Paolino', telefono: '3452425656', email: '', stato: 'Registrato potenziale', note: '', visite: [] },
+            { id: 'pal-14', type: 'palazzo', nome: 'Palazzo Via Carmine Rossi snc', indirizzo: 'Via Carmine Rossi snc', comune: 'Agropoli', lat: 40.3522, lng: 14.9949, adminCollegato: 'Michela Russo', telefono: '', email: '', stato: 'Registrato potenziale', note: '', visite: [] },
+            { id: 'pal-15', type: 'palazzo', nome: 'Palazzo Via Giovanni Amendola 34', indirizzo: 'Via Giovanni Amendola 34', comune: 'Agropoli', lat: 40.3466, lng: 14.9901, adminCollegato: 'Maurizio Napolitano', telefono: '338 103 8023', email: '', stato: 'Registrato potenziale', note: '', visite: [] },
+            { id: 'pal-16', type: 'palazzo', nome: 'Palazzo Via Quinto Sella 5', indirizzo: 'Via Quinto Sella 5', comune: 'Agropoli', lat: 40.3487, lng: 14.9989, adminCollegato: 'Cariello', telefono: '', email: '', stato: 'Contatto non trovato', note: 'Trovato in portineria, non presente su Albert, lasciato bigliettino', visite: [] },
+            { id: 'pal-17', type: 'palazzo', nome: 'Palazzo Via Piave 43', indirizzo: 'Via Piave 43', comune: 'Agropoli', lat: 40.3495, lng: 14.9928, adminCollegato: '', telefono: '', email: '', stato: 'Contatto non trovato', note: '', visite: [] },
+            { id: 'pal-18', type: 'palazzo', nome: 'Palazzo Via Filippo Patella 76', indirizzo: 'Via Filippo Patella 76', comune: 'Agropoli', lat: 40.3506, lng: 14.9903, adminCollegato: '', telefono: '', email: '', stato: 'Contatto non trovato', note: '', visite: [] },
+            { id: 'adm-1', type: 'amministratore', nome: 'Scotti Maurizio', indirizzo: 'Via Granatelle 14', comune: 'Agropoli', lat: 40.3491, lng: 14.9960, telefono: '0974827201', email: '', stato: 'Nuovo contatto', note: 'Palazzo: Via San Pio X', visite: [] },
+            { id: 'adm-2', type: 'amministratore', nome: 'Lucia Serrapede', indirizzo: 'Via Flavio Gioia', comune: 'Agropoli', lat: 40.3475, lng: 14.9929, telefono: '', email: '', stato: 'Nuovo contatto', note: 'Palazzo: Via Giosuè Carducci 24', visite: [] },
+            { id: 'adm-3', type: 'amministratore', nome: 'Francesco Cianfrone', indirizzo: 'Via San Francesco 2B', comune: 'Agropoli', lat: 40.3485, lng: 14.9879, telefono: '3332127145', email: '', stato: 'Nuovo contatto', note: 'Proprietario - Palazzo: Via San Francesco 2', visite: [] },
+            { id: 'adm-4', type: 'amministratore', nome: 'Avv. Maria Grazia Malandrino', indirizzo: 'Via Piave 52', comune: 'Agropoli', lat: 40.3499, lng: 14.9938, telefono: '0974821375', email: '', stato: 'Nuovo contatto', note: 'Palazzo: Viale Europa 15', visite: [] },
+            { id: 'adm-5', type: 'amministratore', nome: 'Donato Antelmi', indirizzo: 'Via San Francesco 17', comune: 'Agropoli', lat: 40.3483, lng: 14.9872, telefono: '0974 822903', email: '', stato: 'Nuovo contatto', note: 'Palazzo: Via San Francesco 36', visite: [] },
+            { id: 'adm-6', type: 'amministratore', nome: 'Pietro Paolino', indirizzo: 'Via Piave 23/B', comune: 'Agropoli', lat: 40.3493, lng: 14.9919, telefono: '3452425656', email: '', stato: 'Registrato potenziale', note: 'Palazzo: Via Piave 23', visite: [] },
+            { id: 'adm-7', type: 'amministratore', nome: 'Michela Russo', indirizzo: 'Corso Armando Diaz 6', comune: 'Agropoli', lat: 40.3479, lng: 14.9946, telefono: '', email: '', stato: 'Registrato potenziale', note: 'Palazzo: Via Carmine Rossi snc', visite: [] },
+            { id: 'adm-8', type: 'amministratore', nome: 'Maurizio Napolitano', indirizzo: 'Via S. Marco 186', comune: 'Agropoli', lat: 40.3548, lng: 14.9998, telefono: '338 103 8023', email: '', stato: 'Registrato potenziale', note: 'Palazzo: Via Giovanni Amendola 34', visite: [] }
         ];
 
         let items = [];
         let markersMap = new Map();
         let activeTypeFilter = 'tutti';
+        let activeStatusGroupFilter = '';
         let activeAdminFilter = '';
         let hoveredOrSelectedAdminKey = '';
         let pendingCoords = null;
         let confirmCallback = null;
+        let popupCloseTimer = null;
 
         const map = L.map('map', { zoomControl: true }).setView([40.3495, 14.9935], 15);
+        window.map = map;
 
         const esriStreets = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
             attribution: 'Tiles &copy; Esri',
@@ -618,6 +669,15 @@
 
         const markersLayer = L.layerGroup().addTo(map);
         const linksLayer = L.layerGroup().addTo(map);
+
+        function normalizeItems(list) {
+            if (!Array.isArray(list)) return [];
+            return list.map(it => ({
+                ...it,
+                note: it.note || '',
+                visite: Array.isArray(it.visite) ? it.visite : []
+            }));
+        }
 
         function setSyncBadge(text, className) {
             const el = document.getElementById('syncStatusBadge');
@@ -702,7 +762,7 @@
         }
 
         function getStatusMeta(stato) {
-            return STATI_CONFIG.find(s => s.value === stato) || { color: '#475569', badge: 'bg-slate-100 text-slate-700' };
+            return STATI_CONFIG.find(s => s.value === stato) || { group: 'in_corso', color: '#475569', badge: 'bg-slate-100 text-slate-700' };
         }
 
         function escapeHtml(str) {
@@ -729,17 +789,17 @@
                 const rawV4 = localStorage.getItem(CLOUD_FALLBACK_KEY);
                 if (rawV4) {
                     const p = JSON.parse(rawV4);
-                    if (Array.isArray(p) && p.length > 0) return p;
+                    if (Array.isArray(p) && p.length > 0) return normalizeItems(p);
                 }
                 const rawV3 = localStorage.getItem(STORAGE_KEY);
                 if (rawV3) {
                     const p = JSON.parse(rawV3);
-                    if (Array.isArray(p) && p.length > 0) return p;
+                    if (Array.isArray(p) && p.length > 0) return normalizeItems(p);
                 }
             } catch (e) {
                 console.error('Errore lettura localStorage:', e);
             }
-            return JSON.parse(JSON.stringify(EXCEL_DATA));
+            return normalizeItems(JSON.parse(JSON.stringify(EXCEL_DATA)));
         }
 
         async function saveData() {
@@ -755,10 +815,10 @@
 
             const result = await loadGeoCRMState(CLOUD_FALLBACK_KEY);
             if (result.foundInCloud && Array.isArray(result.items)) {
-                items = result.items;
+                items = normalizeItems(result.items);
                 setSyncBadge('Cloud OK', 'bg-emerald-900 text-emerald-200 border-emerald-700');
             } else {
-                items = result.items || loadLocalSeed();
+                items = normalizeItems(result.items || loadLocalSeed());
                 await saveGeoCRMState(items, CLOUD_FALLBACK_KEY);
             }
 
@@ -766,9 +826,10 @@
             setTimeout(() => map.invalidateSize(), 150);
 
             subscribeGeoCRMRealtime(user.id, (remotePayload) => {
-                if (JSON.stringify(remotePayload) === JSON.stringify(items)) return;
+                const normalizedRemote = normalizeItems(remotePayload);
+                if (JSON.stringify(normalizedRemote) === JSON.stringify(items)) return;
                 isApplyingRemoteUpdate = true;
-                items = remotePayload;
+                items = normalizedRemote;
                 localStorage.setItem(CLOUD_FALLBACK_KEY, JSON.stringify(items));
                 renderAll();
                 isApplyingRemoteUpdate = false;
@@ -801,6 +862,10 @@
             return items.filter(item => {
                 if (activeTypeFilter !== 'tutti' && item.type !== activeTypeFilter) return false;
                 if (stato && item.stato !== stato) return false;
+                if (activeStatusGroupFilter) {
+                    const meta = getStatusMeta(item.stato);
+                    if (meta.group !== activeStatusGroupFilter) return false;
+                }
                 if (comune && item.comune !== comune) return false;
 
                 if (activeAdminFilter) {
@@ -813,9 +878,10 @@
                 }
 
                 if (query) {
+                    const visitsText = (item.visite || []).map(v => `${v.data} ${v.testo}`).join(' ');
                     const haystack = [
                         item.nome, item.indirizzo, item.comune, item.telefono,
-                        item.email, item.adminCollegato, item.note, item.stato
+                        item.email, item.adminCollegato, item.note, item.stato, visitsText
                     ].join(' ').toLowerCase();
                     if (!haystack.includes(query)) return false;
                 }
@@ -849,9 +915,11 @@
             const typeLabel = item.type === 'palazzo' ? '🏢 Palazzo / Condominio' : '💼 Amministratore';
             const hasPhone = item.telefono && item.telefono.trim() !== '';
             const canFilterGroup = !groupInfo.isOrphan && groupInfo.key;
+            const visitsCount = (item.visite || []).length;
+            const lastVisit = visitsCount ? item.visite[item.visite.length - 1] : null;
 
             return `
-                <div class="text-slate-800">
+                <div class="text-slate-800 geocrm-hover-popup">
                     <div class="text-white px-3.5 py-2.5" style="background-color:${groupInfo.color}">
                         <div class="text-[10px] uppercase tracking-wider opacity-90 font-semibold">${typeLabel}</div>
                         <div class="text-sm font-bold leading-snug">${escapeHtml(item.nome)}</div>
@@ -866,10 +934,12 @@
                         ${hasPhone ? `<div class="bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5 font-semibold text-emerald-900">📞 Contatti: <a href="tel:${escapeHtml(formatTelHref(item.telefono))}" class="text-emerald-700 hover:underline">${escapeHtml(item.telefono)}</a></div>` : ''}
                         ${item.email ? `<div><strong>Email/PEC:</strong> ${escapeHtml(item.email)}</div>` : ''}
                         ${item.note ? `<div class="bg-slate-50 border border-slate-200 rounded-lg p-2 text-slate-700"><strong>Note:</strong> ${escapeHtml(item.note)}</div>` : ''}
+                        ${lastVisit ? `<div class="bg-blue-50 border border-blue-200 rounded-lg px-2.5 py-1.5 text-[11px] text-blue-900"><strong>Ultima visita (${visitsCount}):</strong> ${escapeHtml(lastVisit.data)} — ${escapeHtml(lastVisit.testo)}</div>` : ''}
                         <div class="pt-1">
                             <label class="block text-[10px] font-semibold text-slate-500 uppercase mb-1">Cambio stato rapido</label>
                             <select onchange="quickChangeStatus('${item.id}', this.value)" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white font-medium">${statusOptions}</select>
                         </div>
+                        <button onclick="openNotesModal('${item.id}')" class="w-full py-1.5 px-2.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-semibold transition">📝 Note rapide & Storico (${visitsCount})</button>
                         ${canFilterGroup ? `<button onclick="setAdminFocusFilter('${escapeHtml(groupInfo.key)}')" class="w-full py-1.5 px-2.5 rounded-lg border border-slate-300 hover:bg-slate-100 text-slate-800 font-semibold transition">🎯 Solo questo amministratore</button>` : ''}
                         <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                             <button onclick="openEditModal('${item.id}')" class="px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-medium transition">Modifica</button>
@@ -999,6 +1069,7 @@
                     const icon = item.type === 'palazzo' ? '🏢' : '💼';
                     const hasPhone = item.telefono && item.telefono.trim() !== '';
                     const isInFocus = focusKey && groupInfo.key === focusKey;
+                    const visitsCount = (item.visite || []).length;
                     return `
                         <div onclick="focusItem('${item.id}')" onmouseenter="setHoverAdmin('${!groupInfo.isOrphan ? escapeHtml(groupInfo.key) : ''}')" onmouseleave="setHoverAdmin('')" class="p-3 rounded-xl border cursor-pointer transition bg-white shadow-sm ${isInFocus ? 'border-slate-900 ring-2 ring-slate-900/15' : 'border-slate-200 hover:border-blue-400 hover:bg-blue-50/40'}">
                             <div class="flex items-start justify-between gap-2">
@@ -1011,6 +1082,11 @@
                             <div class="text-[11px] text-slate-500 mt-1">${escapeHtml(item.indirizzo)} · ${escapeHtml(item.comune)}</div>
                             ${item.type === 'palazzo' && item.adminCollegato ? `<div class="text-[11px] text-slate-600 mt-0.5">Amm.: ${escapeHtml(item.adminCollegato)}</div>` : ''}
                             ${hasPhone ? `<div class="text-[11px] font-semibold text-emerald-700 mt-1">📞 Contatti: ${escapeHtml(item.telefono)}</div>` : ''}
+                            ${item.note ? `<div class="text-[11px] text-slate-600 mt-1 line-clamp-1">📝 ${escapeHtml(item.note)}</div>` : ''}
+                            <div class="flex items-center justify-between mt-1.5 pt-1 border-t border-slate-100 text-[10px] text-slate-500">
+                                <span>🕒 ${visitsCount} visit${visitsCount === 1 ? 'a' : 'e'}</span>
+                                <button type="button" onclick="event.stopPropagation(); openNotesModal('${item.id}')" class="text-blue-600 hover:underline font-semibold">Note / Visite</button>
+                            </div>
                         </div>
                     `;
                 }).join('');
@@ -1025,11 +1101,21 @@
                 const marker = L.marker([item.lat, item.lng], {
                     icon: createMarkerIcon(item, groupInfo.color, highlightState),
                     zIndexOffset: highlightState === 'highlighted' ? 600 : 0
-                }).bindPopup(buildPopupHtml(item, groupInfo), { maxWidth: 300 });
+                }).bindPopup(buildPopupHtml(item, groupInfo), { maxWidth: 300, closeOnClick: false, autoClose: true });
 
-                marker.on('mouseover', () => { if (!groupInfo.isOrphan) setHoverAdmin(groupInfo.key); });
-                marker.on('mouseout', () => setHoverAdmin(''));
+                marker.on('mouseover', () => {
+                    clearTimeout(popupCloseTimer);
+                    if (!groupInfo.isOrphan) setHoverAdmin(groupInfo.key);
+                });
+                marker.on('mouseout', () => {
+                    popupCloseTimer = setTimeout(() => {
+                        const popupEl = document.querySelector('.leaflet-popup');
+                        if (popupEl && popupEl.matches(':hover')) return;
+                        setHoverAdmin('');
+                    }, 350);
+                });
                 marker.on('click', () => {
+                    clearTimeout(popupCloseTimer);
                     if (!groupInfo.isOrphan) {
                         hoveredOrSelectedAdminKey = groupInfo.key;
                         renderConnectionLines(groupsMap);
@@ -1058,6 +1144,89 @@
             const marker = markersMap.get(id);
             if (marker) marker.openPopup();
             showToast(`Stato aggiornato: ${newStatus}`);
+        }
+
+        /* Note rapide & Storico visite */
+        function openNotesModal(id) {
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+            item.visite = Array.isArray(item.visite) ? item.visite : [];
+            document.getElementById('notesItemId').value = item.id;
+            document.getElementById('notesModalTitle').textContent = item.nome;
+            document.getElementById('notesModalSubtitle').textContent = `${item.indirizzo}, ${item.comune} · Stato: ${item.stato}`;
+            document.getElementById('quickNoteTextarea').value = item.note || '';
+            document.getElementById('newVisitText').value = '';
+            renderVisitsHistory(item);
+            document.getElementById('notesModal').classList.remove('hidden');
+        }
+
+        function closeNotesModal() {
+            document.getElementById('notesModal').classList.add('hidden');
+        }
+
+        function renderVisitsHistory(item) {
+            const visits = Array.isArray(item.visite) ? item.visite : [];
+            document.getElementById('visitsCountBadge').textContent = `${visits.length} visit${visits.length === 1 ? 'a' : 'e'}`;
+            const container = document.getElementById('visitsHistoryList');
+
+            if (visits.length === 0) {
+                container.innerHTML = `<div class="text-xs text-slate-400 bg-slate-50 border border-slate-200 rounded-lg p-3 text-center">Nessuna visita registrata finora.</div>`;
+                return;
+            }
+
+            container.innerHTML = visits.slice().reverse().map((v, revIdx) => {
+                const realIndex = visits.length - 1 - revIdx;
+                return `
+                    <div class="flex items-start justify-between gap-2 bg-slate-50 border border-slate-200 rounded-lg p-2.5 text-xs">
+                        <div class="min-w-0">
+                            <div class="text-[10px] font-mono text-slate-500 font-semibold">${escapeHtml(v.data)}</div>
+                            <div class="text-slate-800 mt-0.5 break-words">${escapeHtml(v.testo)}</div>
+                        </div>
+                        <button type="button" onclick="deleteVisitEntry('${item.id}', ${realIndex})" class="text-[11px] text-rose-600 hover:underline shrink-0">Elimina</button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function saveQuickNote() {
+            const id = document.getElementById('notesItemId').value;
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+            item.note = document.getElementById('quickNoteTextarea').value.trim();
+            await saveData();
+            renderAll();
+            showToast('Nota rapida salvata');
+        }
+
+        async function addVisitEntry() {
+            const id = document.getElementById('notesItemId').value;
+            const input = document.getElementById('newVisitText');
+            const testo = input.value.trim();
+            if (!testo) {
+                showToast('Scrivi prima cosa è successo nella visita');
+                return;
+            }
+            const item = items.find(i => i.id === id);
+            if (!item) return;
+            item.visite = Array.isArray(item.visite) ? item.visite : [];
+            const now = new Date();
+            const data = now.toLocaleDateString('it-IT') + ' ' + now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+            item.visite.push({ id: 'vis-' + Date.now(), data, testo });
+            input.value = '';
+            await saveData();
+            renderVisitsHistory(item);
+            renderAll();
+            showToast('Visita aggiunta allo storico');
+        }
+
+        async function deleteVisitEntry(itemId, index) {
+            const item = items.find(i => i.id === itemId);
+            if (!item || !Array.isArray(item.visite)) return;
+            item.visite.splice(index, 1);
+            await saveData();
+            renderVisitsHistory(item);
+            renderAll();
+            showToast('Visita rimossa');
         }
 
         function openModal(type, lat = null, lng = null) {
@@ -1135,6 +1304,7 @@
             e.preventDefault();
             const id = document.getElementById('itemId').value;
             const type = document.getElementById('itemType').value;
+            const existing = id ? items.find(i => i.id === id) : null;
 
             const record = {
                 id: id || ('id-' + Date.now() + '-' + Math.floor(Math.random() * 1000)),
@@ -1150,7 +1320,8 @@
                 data: document.getElementById('fieldData').value,
                 lat: parseFloat(document.getElementById('fieldLat').value),
                 lng: parseFloat(document.getElementById('fieldLng').value),
-                note: document.getElementById('fieldNote').value.trim()
+                note: document.getElementById('fieldNote').value.trim(),
+                visite: existing && Array.isArray(existing.visite) ? existing.visite : []
             };
 
             if (id) {
@@ -1191,12 +1362,15 @@
         }
 
         function exportCSV() {
-            const headers = ['ID', 'Tipo', 'Nome', 'Indirizzo', 'Comune', 'Latitudine', 'Longitudine', 'Stato', 'AmministratoreCollegato', 'Contatti', 'EmailPEC', 'Data', 'Note'];
-            const rows = items.map(i => [
-                i.id, i.type, i.nome, i.indirizzo, i.comune, i.lat, i.lng,
-                i.stato, i.adminCollegato || '', i.telefono || '', i.email || '',
-                i.data || '', (i.note || '').replace(/\n/g, ' ')
-            ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(';'));
+            const headers = ['ID', 'Tipo', 'Nome', 'Indirizzo', 'Comune', 'Latitudine', 'Longitudine', 'Stato', 'AmministratoreCollegato', 'Contatti', 'EmailPEC', 'Data', 'Note', 'Visite'];
+            const rows = items.map(i => {
+                const visitsSummary = (i.visite || []).map(v => `[${v.data}] ${v.testo}`).join(' | ');
+                return [
+                    i.id, i.type, i.nome, i.indirizzo, i.comune, i.lat, i.lng,
+                    i.stato, i.adminCollegato || '', i.telefono || '', i.email || '',
+                    i.data || '', (i.note || '').replace(/\n/g, ' '), visitsSummary.replace(/\n/g, ' ')
+                ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(';');
+            });
 
             const csv = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -1217,7 +1391,7 @@
                 try {
                     const imported = JSON.parse(e.target.result);
                     if (!Array.isArray(imported)) throw new Error('Formato non valido');
-                    items = imported;
+                    items = normalizeItems(imported);
                     await saveData();
                     renderAll();
                     showToast(`Importati ${items.length} elementi`);
@@ -1231,7 +1405,7 @@
 
         function restoreExcelDataWithConfirm() {
             openConfirm('Ripristina dati Excel', 'Vuoi ricaricare i 18 palazzi e gli 8 amministratori con indirizzo dal file Scouting Commerciale.xlsx?', async () => {
-                items = JSON.parse(JSON.stringify(EXCEL_DATA));
+                items = normalizeItems(JSON.parse(JSON.stringify(EXCEL_DATA)));
                 await saveData();
                 resetFilters();
                 map.setView([40.3495, 14.9935], 15);
@@ -1294,6 +1468,19 @@
         document.getElementById('filterStato').addEventListener('change', renderAll);
         document.getElementById('filterComune').addEventListener('change', renderAll);
 
+        document.querySelectorAll('.status-pill-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                activeStatusGroupFilter = btn.dataset.statusGroup || '';
+                document.querySelectorAll('.status-pill-btn').forEach(b => {
+                    const active = (b.dataset.statusGroup || '') === activeStatusGroupFilter;
+                    b.className = active
+                        ? 'status-pill-btn px-2 py-1 rounded-full text-[10px] font-semibold bg-slate-900 text-white transition'
+                        : 'status-pill-btn px-2 py-1 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 hover:bg-blue-100 hover:text-blue-800 transition';
+                });
+                renderAll();
+            });
+        });
+
         document.querySelectorAll('.filter-type-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 activeTypeFilter = btn.dataset.type;
@@ -1310,12 +1497,19 @@
             document.getElementById('filterStato').value = '';
             document.getElementById('filterComune').value = '';
             activeTypeFilter = 'tutti';
+            activeStatusGroupFilter = '';
             activeAdminFilter = '';
             hoveredOrSelectedAdminKey = '';
             document.querySelectorAll('.filter-type-btn').forEach(b => {
                 b.className = b.dataset.type === 'tutti'
                     ? 'filter-type-btn py-1.5 rounded-md bg-white text-slate-900 shadow-sm transition'
                     : 'filter-type-btn py-1.5 rounded-md text-slate-600 hover:text-slate-900 transition';
+            });
+            document.querySelectorAll('.status-pill-btn').forEach(b => {
+                const isAll = (b.dataset.statusGroup || '') === '';
+                b.className = isAll
+                    ? 'status-pill-btn px-2 py-1 rounded-full text-[10px] font-semibold bg-slate-900 text-white transition'
+                    : 'status-pill-btn px-2 py-1 rounded-full text-[10px] font-semibold bg-slate-100 text-slate-700 hover:bg-blue-100 hover:text-blue-800 transition';
             });
             renderAll();
         }
@@ -1347,6 +1541,34 @@
             }
         });
 
+        /* Patch anti-chiusura pop-up su PC */
+        (() => {
+            if (typeof L !== 'undefined' && L.Map) {
+                const origClosePopup = L.Map.prototype.closePopup;
+                L.Map.prototype.closePopup = function(popup) {
+                    const popupEl = document.querySelector('.leaflet-popup');
+                    if (popupEl && popupEl.matches(':hover')) {
+                        return this;
+                    }
+                    return origClosePopup.call(this, popup);
+                };
+            }
+            document.addEventListener('mouseover', (e) => {
+                const popup = e.target.closest('.leaflet-popup');
+                if (popup) clearTimeout(popupCloseTimer);
+            });
+            document.addEventListener('mouseout', (e) => {
+                const popup = e.target.closest('.leaflet-popup');
+                if (!popup) return;
+                const related = e.relatedTarget;
+                if (related && related.closest && related.closest('.leaflet-popup')) return;
+                popupCloseTimer = setTimeout(() => {
+                    if (popup.matches(':hover')) return;
+                    setHoverAdmin('');
+                }, 350);
+            });
+        })();
+
         window.addEventListener('DOMContentLoaded', async () => {
             items = loadLocalSeed();
             renderAll();
@@ -1360,11 +1582,6 @@
             }
         });
     </script>
-    <!-- Pulsante GPS -->
-    <button id="btn-gps" type="button" onclick="centraMappaGPS()"
-      style="position:fixed;right:16px;bottom:24px;z-index:1000;padding:10px 14px;border-radius:10px;border:none;background:#0f4c81;color:#fff;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;">
-      La mia posizione
-    </button>
 
     <!-- Script GPS -->
     <script>
@@ -1454,6 +1671,5 @@
       };
     })();
     </script>
-</body>
 </body>
 </html>
