@@ -1671,5 +1671,62 @@
       };
     })();
     </script>
+<script>
+(() => {
+  const ORPHAN_KEY = '__ORPHAN__';
+  const origRenderAll = window.renderAll;
+  if (typeof origRenderAll !== 'function') return;
+
+  window.renderAll = function patchedRenderAll() {
+    origRenderAll.apply(this, arguments);
+
+    const activeFocus =
+      window.hoveredOrSelectedAdminKey ||
+      window.activeAdminFilter ||
+      '';
+
+    if (activeFocus !== ORPHAN_KEY) return;
+
+    // Evidenzia i pin grigi sulla mappa e attenua gli altri
+    document.querySelectorAll('#map .custom-div-icon').forEach((el) => {
+      const wrapper = el.querySelector('.pin-wrapper');
+      const bg = wrapper ? (wrapper.style.backgroundColor || '').toLowerCase() : '';
+      const isOrphanPin =
+        bg === 'rgb(100, 116, 139)' || bg === '#64748b';
+      el.classList.remove('pin-dimmed', 'pin-highlighted');
+      el.classList.add(isOrphanPin ? 'pin-highlighted' : 'pin-dimmed');
+    });
+
+    // Evidenzia anche le card corrispondenti nella sidebar
+    const orphanRow = document.querySelector('#legendOrphansCount')?.closest('div');
+    if (orphanRow) {
+      orphanRow.classList.add('bg-slate-900', 'text-white', 'rounded-lg', 'px-1.5', 'py-1');
+    }
+  };
+
+  // Collega l'hover delle card senza amministratore nella lista laterale
+  document.addEventListener('mouseover', (e) => {
+    const card = e.target.closest('#itemsList > div');
+    if (!card) return;
+    const dot = card.querySelector('span[style*="background-color"]');
+    const bg = dot ? (dot.style.backgroundColor || '').toLowerCase() : '';
+    if (bg === 'rgb(100, 116, 139)' || bg === '#64748b') {
+      window.hoveredOrSelectedAdminKey = ORPHAN_KEY;
+      window.renderAll();
+    }
+  });
+
+  document.addEventListener('mouseout', (e) => {
+    const card = e.target.closest('#itemsList > div');
+    if (!card) return;
+    const related = e.relatedTarget;
+    if (related && card.contains(related)) return;
+    if (window.hoveredOrSelectedAdminKey === ORPHAN_KEY) {
+      window.hoveredOrSelectedAdminKey = '';
+      window.renderAll();
+    }
+  });
+})();
+</script>
 </body>
 </html>
