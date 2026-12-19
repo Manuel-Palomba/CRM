@@ -1360,5 +1360,100 @@
             }
         });
     </script>
+    <!-- Pulsante GPS -->
+    <button id="btn-gps" type="button" onclick="centraMappaGPS()"
+      style="position:fixed;right:16px;bottom:24px;z-index:1000;padding:10px 14px;border-radius:10px;border:none;background:#0f4c81;color:#fff;font-weight:600;box-shadow:0 4px 12px rgba(0,0,0,.25);cursor:pointer;">
+      La mia posizione
+    </button>
+
+    <!-- Script GPS -->
+    <script>
+    (() => {
+      let gpsMarker = null;
+      let gpsAccuracyCircle = null;
+
+      function getLeafletMap() {
+        if (typeof window.map !== "undefined" && window.map && typeof window.map.setView === "function") {
+          return window.map;
+        }
+        if (typeof map !== "undefined" && map && typeof map.setView === "function") {
+          return map;
+        }
+        return null;
+      }
+
+      window.centraMappaGPS = function centraMappaGPS() {
+        const btn = document.getElementById("btn-gps");
+        const leafletMap = getLeafletMap();
+
+        if (!navigator.geolocation) {
+          alert("Geolocalizzazione non supportata da questo browser.");
+          return;
+        }
+        if (!leafletMap) {
+          alert("Mappa Leaflet non trovata: esponi l'istanza come window.map.");
+          return;
+        }
+
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = "Localizzo...";
+        }
+
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const { latitude: lat, longitude: lng, accuracy } = pos.coords;
+            const zoomLevel = Math.max(leafletMap.getZoom() || 16, 16);
+
+            leafletMap.setView([lat, lng], zoomLevel, { animate: true });
+
+            if (!gpsMarker) {
+              gpsMarker = L.circleMarker([lat, lng], {
+                radius: 8,
+                color: "#ffffff",
+                weight: 2,
+                fillColor: "#00b4d8",
+                fillOpacity: 1
+              }).addTo(leafletMap).bindPopup("Sei qui");
+            } else {
+              gpsMarker.setLatLng([lat, lng]);
+            }
+
+            if (!gpsAccuracyCircle) {
+              gpsAccuracyCircle = L.circle([lat, lng], {
+                radius: accuracy,
+                color: "#00b4d8",
+                weight: 1,
+                fillColor: "#00b4d8",
+                fillOpacity: 0.15
+              }).addTo(leafletMap);
+            } else {
+              gpsAccuracyCircle.setLatLng([lat, lng]).setRadius(accuracy);
+            }
+
+            gpsMarker.openPopup();
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = "La mia posizione";
+            }
+          },
+          (err) => {
+            const msgs = {
+              1: "Permesso negato: abilita Localizzazione per Safari/GeoCRM nelle Impostazioni iOS.",
+              2: "Posizione non disponibile al momento (prova all'aperto).",
+              3: "Timeout GPS: riprova tra qualche secondo."
+            };
+            alert(msgs[err.code] || "Errore durante la lettura GPS.");
+            if (btn) {
+              btn.disabled = false;
+              btn.textContent = "La mia posizione";
+            }
+          },
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+        );
+      };
+    })();
+    </script>
+</body>
 </body>
 </html>
